@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """КиноВместе — сервер для совместного просмотра.
 
-Каталог: фильмы в общественном достоянии из Internet Archive (archive.org).
+Каталог: фильмы с Rutube и YouTube (официальные каналы), видео VK и ссылки на них.
 Синхронизация: Server-Sent Events (сервер -> клиенты) + POST (клиент -> сервер).
 Панель администратора сайта: /admin (пароль — переменная окружения ADMIN_PASSWORD).
 Только стандартная библиотека Python 3.8+.
 """
 import hashlib
+import itertools
 import hmac
 import html
 import json
@@ -24,29 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 PORT = int(os.environ.get("PORT", "8000"))
-UA = {"User-Agent": "KinoVmeste/1.0 (watch-party; public-domain films)"}
-
-FEATURE_FILMS = "collection:(feature_films) AND mediatype:(movies)"
-
-# Подборки со своей базовой коллекцией (заменяют FEATURE_FILMS)
-COLLECTIONS = {
-    "soviet": FEATURE_FILMS + ' AND (subject:(soviet OR ussr OR russian OR "советский") OR language:(rus OR russian))',
-    "cartoons": "mediatype:(movies) AND (collection:(classic_cartoons) OR "
-                "(collection:(animationandcartoons) AND year:[1900 TO 1960]))",
-}
-
-# Жанры -> поисковые запросы archive.org (внутри FEATURE_FILMS)
-GENRES = {
-    "horror": 'subject:(horror)',
-    "comedy": 'subject:(comedy)',
-    "scifi": 'subject:("science fiction" OR sci-fi)',
-    "western": 'subject:(western)',
-    "noir": 'subject:("film noir" OR noir)',
-    "drama": 'subject:(drama)',
-    "crime": 'subject:(crime OR mystery)',
-    "silent": 'subject:(silent)',
-    "war": 'subject:(war)',
-}
+UA = {"User-Agent": "KinoVmeste/1.0 (watch-party)"}
 
 _cache = {}
 _cache_lock = threading.Lock()
@@ -64,70 +43,6 @@ def fetch_json(url, ttl=600):
     with _cache_lock:
         _cache[url] = (now, data)
     return data
-
-
-CYRILLIC = re.compile("[а-яё]", re.I)
-
-
-def ru_to_en_titles(q):
-    """Переводит русское название фильма в английское через Википедию."""
-    def wiki(params):
-        return fetch_json("https://ru.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
-            {**params, "format": "json"}), ttl=86400)
-    try:
-        found = wiki({"action": "query", "list": "search", "srsearch": q + " фильм", "srlimit": 5})
-        titles = [s["title"] for s in found["query"]["search"]]
-        if not titles:
-            return []
-        links = wiki({"action": "query", "titles": "|".join(titles), "prop": "langlinks",
-                      "lllang": "en", "lllimit": 50})
-    except Exception:  # noqa: BLE001 — без перевода просто ищем как есть
-        return []
-    out = []
-    for page in links.get("query", {}).get("pages", {}).values():
-        for ll in page.get("langlinks", []):
-            en = re.sub(r"\s*\([^)]*\)$", "", ll.get("*", "")).replace('"', "").strip()
-            if en and en not in out:
-                out.append(en)
-    return out[:5]
-
-
-def search_movies(q, genre, page, sort):
-    parts = [COLLECTIONS.get(genre, FEATURE_FILMS)]
-    if q:
-        safe = q.replace('"', " ").strip()
-        alts = "".join(f' OR title:("{t}")' for t in ru_to_en_titles(safe)) if CYRILLIC.search(safe) else ""
-        parts.append(f'(title:({safe}) OR subject:({safe}) OR creator:({safe}){alts})')
-    if genre in GENRES:
-        parts.append(GENRES[genre])
-    sort_field = {"popular": "downloads desc", "new": "addeddate desc",
-                  "year": "year desc", "old": "year asc"}.get(sort, "downloads desc")
-    params = [
-        ("q", " AND ".join(parts)),
-        ("fl[]", "identifier"), ("fl[]", "title"), ("fl[]", "year"),
-        ("fl[]", "downloads"), ("fl[]", "description"),
-        ("sort[]", sort_field),
-        ("rows", "36"), ("page", str(page)), ("output", "json"),
-    ]
-    url = "https://archive.org/advancedsearch.php?" + urllib.parse.urlencode(params)
-    data = fetch_json(url)
-    resp = data.get("response", {})
-    items = []
-    for d in resp.get("docs", []):
-        desc = d.get("description") or ""
-        if isinstance(desc, list):
-            desc = " ".join(desc)
-        title = d.get("title") or d["identifier"]
-        if isinstance(title, list):
-            title = title[0]
-        items.append({
-            "id": d["identifier"],
-            "title": title,
-            "year": d.get("year"),
-            "downloads": d.get("downloads", 0),
-            "description": strip_html(desc)[:300],
-        })
-    return {"total": resp.get("numFound", 0), "items": items}
 
 
 def strip_html(s):
@@ -177,10 +92,22 @@ def youtube_search(q, page_token):
             "total": data.get("pageInfo", {}).get("totalResults", 0)}
 
 
+# Что показываем на вкладке Rutube без запроса: не советское кино, а концерты и стендап официальных каналов
+RUTUBE_FEED = ["концерт", "stand up"]
+
+
+def rutube_feed():
+    lists = [rutube_search(q, 1)["items"] for q in RUTUBE_FEED]
+    items = [x for group in itertools.zip_longest(*lists) for x in group if x]
+    return {"items": items, "next": None, "total": len(items)}
+
+
 def rutube_search(q, page):
     """Поиск по Rutube — публичный, без ключа. Только официальные каналы (Мосфильм, телеканалы, студии):
     обычные загрузки там часто пиратские, а их мы не показываем."""
-    q = q.strip() or "Мосфильм"
+    q = q.strip()
+    if not q:
+        return rutube_feed()
     data = fetch_json("https://rutube.ru/api/search/video/?" + urllib.parse.urlencode(
         {"query": q, "page": page}), ttl=1800)
     items = []
@@ -305,89 +232,7 @@ def movie_info(ident):
         return rutube_info(ident[3:])
     if ident.startswith("vk:"):
         return vk_info(ident[3:])
-    data = fetch_json("https://archive.org/metadata/" + urllib.parse.quote(ident), ttl=3600)
-    files = data.get("files", [])
-    meta = data.get("metadata", {})
-
-    def score(f):
-        name = f.get("name", "").lower()
-        fmt = f.get("format", "").lower()
-        if not (name.endswith(".mp4") or name.endswith(".ogv") or name.endswith(".webm")):
-            return -1
-        s = 0
-        if name.endswith(".mp4"):
-            s += 100
-        if "h.264" in fmt:
-            s += 50
-        if "512kb" in name or "512kb" in fmt:
-            s += 10  # лёгкая версия — хороший запасной вариант
-        try:
-            s += min(int(f.get("size", 0)) // 50_000_000, 40)  # чем больше, тем качественнее
-        except ValueError:
-            pass
-        return s
-
-    best = max(files, key=score, default=None)
-    if not best or score(best) < 0:
-        return None
-    # лёгкая версия для медленного интернета (если она есть и это не тот же файл)
-    lite = next((f for f in files if re.search(r"512kb.*\.mp4$", f.get("name", ""), re.I)
-                 and f.get("name") != best["name"]), None)
-    title = meta.get("title", ident)
-    if isinstance(title, list):
-        title = title[0]
-    desc = meta.get("description", "")
-    if isinstance(desc, list):
-        desc = " ".join(desc)
-    subs = []
-    for f in files:
-        name = f.get("name", "")
-        if name.lower().endswith((".srt", ".vtt")):
-            subs.append({"label": subtitle_label(name),
-                         "url": "/api/subs/%s/%s" % (urllib.parse.quote(ident), urllib.parse.quote(name))})
-    return {
-        "id": ident,
-        "title": title,
-        "year": meta.get("year") or meta.get("date", "")[:4],
-        "description": strip_html(desc)[:1200],
-        "url": "https://archive.org/download/%s/%s" % (
-            urllib.parse.quote(ident), urllib.parse.quote(best["name"])),
-        "lite": lite and "https://archive.org/download/%s/%s" % (
-            urllib.parse.quote(ident), urllib.parse.quote(lite["name"])),
-        "subs": subs,
-    }
-
-
-def subtitle_label(name):
-    low = name.lower()
-    for code, label in (("rus", "Русские"), (".ru.", "Русские"), ("eng", "English"), (".en.", "English"),
-                        ("spa", "Español"), ("fre", "Français"), ("ger", "Deutsch")):
-        if code in low:
-            return label + (" (авто)" if ".asr." in low else "")
-    return "English (авто)" if ".asr." in low else name.rsplit("/", 1)[-1]
-
-
-def fetch_subtitles(ident, name):
-    """Скачивает .srt/.vtt с archive.org и отдаёт в формате WebVTT."""
-    if not name.lower().endswith((".srt", ".vtt")):
-        return None
-    url = "https://archive.org/download/%s/%s" % (urllib.parse.quote(ident), urllib.parse.quote(name))
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        raw = r.read()
-    for enc in ("utf-8-sig", "cp1251", "latin-1"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    text = text.replace("\r\n", "\n")
-    # таймкоды в виде 00:00:45,77 -> 00:00:45.770 (WebVTT требует ровно 3 цифры)
-    text = re.sub(r"(\d{2}:\d{2}:\d{2})[.,](\d{1,3})\b",
-                  lambda m: m.group(1) + "." + m.group(2).ljust(3, "0"), text)
-    if text.lstrip().startswith("WEBVTT"):
-        return text
-    return "WEBVTT\n\n" + text
+    return None
 
 
 # ---------------- Комнаты ----------------
@@ -414,7 +259,6 @@ class Room:
         self.proposals = []  # фильмы, предложенные комнате: {"id", "title", "by", "votes": [имена]}
         self.history = []    # что уже смотрели вместе
         self.break_until = None  # «перерыв на 5 минут»: до какого времени
-        self.schedule = None     # сеанс по расписанию: когда начинаем
         self.title = ""          # название комнаты, например «Пятничное кино»
         self.pinned = None       # 📌 закреплённое сообщение: {"id", "name", "text"}
         self.banned = {}         # кого выгнали: client_id или «n:имя» -> до какого времени
@@ -480,7 +324,6 @@ class Room:
             "lags": self.lags(),
             "breakLeft": self.break_left(),
             "avatars": self.avatars(),
-            "scheduleLeft": self.schedule - time.time() if self.schedule and not self.playing else None,
             "roomTitle": self.title,
         }
 
@@ -489,7 +332,7 @@ class Room:
         m = self.movie
         return {
             "id": self.id, "users": self.users(), "admin": self.admin_name(), "title": self.title,
-            "movie": m and {"id": m["id"], "title": m["title"], "source": m.get("source") or "archive"},
+            "movie": m and {"id": m["id"], "title": m["title"], "source": m.get("source") or ""},
             "playing": self.playing, "position": self.position, "updated": self.updated * 1000,
             "everyone": self.everyone, "created": self.created * 1000, "lastActive": self.last_active * 1000,
             "seen": self.last_active * 1000,
@@ -544,7 +387,7 @@ def track_film(movie):
         day_start(time.time())
         usage["films"] += 1
         f = films.get(movie["id"], {"n": 0})
-        films[movie["id"]] = {"title": movie["title"], "source": movie.get("source") or "archive",
+        films[movie["id"]] = {"title": movie["title"], "source": movie.get("source") or "",
                               "n": f["n"] + 1, "last": time.time() * 1000}
         if len(films) > 200:
             for k in sorted(films, key=lambda k: films[k]["last"])[:len(films) - 200]:
@@ -656,7 +499,7 @@ class TooFast(Forbidden):
     pass
 
 
-CONTROL_ACTIONS = {"load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck", "schedule"}
+CONTROL_ACTIONS = {"load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck"}
 MSG_REACTS = {"👍", "❤️", "😂", "😮", "😢", "🔥"}
 # защита от флуда: запас действий и скорость его восстановления на одного зрителя
 LIMIT_ALL = (40, 4)   # (запас, в секунду)
@@ -709,7 +552,7 @@ def room_action(room, body):
         raise Forbidden("Сейчас просмотром управляет только администратор комнаты")
     info = None
     if t == "load":
-        # данные фильма берём с archive.org сами, а не доверяем клиенту
+        # данные фильма берём с источника сами, а не доверяем клиенту
         info = movie_info(str(body.get("id", "")))
         if not info:
             raise ValueError("у этого фильма нет видеофайла")
@@ -727,7 +570,7 @@ def room_action(room, body):
             # предложение выполнено, а фильм попадает в историю комнаты
             mid = room.movie["id"]
             room.proposals = [p for p in room.proposals if p["id"] != mid]
-            room.history = ([{"id": mid, "title": room.movie["title"], "source": room.movie.get("source") or "archive",
+            room.history = ([{"id": mid, "title": room.movie["title"], "source": room.movie.get("source") or "",
                               "by": name, "at": time.time() * 1000}] +
                             [h for h in room.history if h["id"] != mid])[:20]
             room.broadcast(room.extras())
@@ -737,7 +580,6 @@ def room_action(room, body):
             room.position = position_from(body, room)
             room.playing = True
             room.break_until = None
-            room.schedule = None
             if room.session and not room.session["startedAt"]:
                 room.session["startedAt"] = time.time() * 1000
             sys_msg = f"{name}: ▶ пуск"
@@ -760,19 +602,8 @@ def room_action(room, body):
             # общий отсчёт «3-2-1»: ставим на паузу, а запуск пришлёт тот, кто начал отсчёт
             room.position = position_from(body, room)
             room.playing = False
-            room.schedule = None  # отсчёт пошёл — расписание выполнено
             room.broadcast({"type": "countdown", "name": name})
             sys_msg = f"{name} запустил(а) обратный отсчёт ⏱"
-        elif t == "schedule":
-            # 🗓 сеанс по расписанию: время в секундах от «сейчас» — часы у всех разные
-            try:
-                sec = float(body.get("in"))
-            except (TypeError, ValueError):
-                sec = 0
-            room.schedule = time.time() + sec if 0 < sec < 7 * 86400 else None
-            room.position = room.current_position()
-            room.playing = False
-            sys_msg = f"🗓 {name} назначил(а) сеанс" if room.schedule else f"{name} отменил(а) сеанс"
         elif t == "break":
             # перерыв: пауза у всех и общий таймер
             try:
@@ -924,7 +755,7 @@ def room_action(room, body):
                 return
             h = next((x for x in room.history if x["id"] == room.movie["id"]), None)
             if not h:  # фильм включили до того, как появилась история, — заводим запись сейчас
-                h = {"id": room.movie["id"], "title": room.movie["title"], "source": room.movie.get("source") or "archive",
+                h = {"id": room.movie["id"], "title": room.movie["title"], "source": room.movie.get("source") or "",
                      "by": name, "at": time.time() * 1000}
                 room.history = ([h] + room.history)[:20]
             h["ratings"] = {**h.get("ratings", {}), name: stars}
@@ -961,7 +792,7 @@ def room_action(room, body):
 # «значок на телефоне»: сайт открывается как приложение
 MANIFEST = {
     "name": "КиноВместе", "short_name": "КиноВместе", "lang": "ru", "start_url": "/", "scope": "/",
-    "display": "standalone", "background_color": "#0b0b10", "theme_color": "#0b0b10",
+    "display": "standalone", "background_color": "#f2eee8", "theme_color": "#f2eee8",
     "description": "Смотрите фильмы вместе с друзьями",
     "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
               {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
@@ -1039,11 +870,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not admin_session(self.headers.get("Cookie")):
                     return self.send_json({"error": "auth"}, 401)
                 return self.send_json(rooms_overview())
-            if p == "/api/search":
-                page = max(1, int(qs.get("page", ["1"])[0]))
-                return self.send_json(search_movies(
-                    qs.get("q", [""])[0], qs.get("genre", [""])[0], page,
-                    qs.get("sort", ["popular"])[0]))
             if p == "/api/rutube/search":
                 return self.send_json(rutube_search(qs.get("q", [""])[0], max(1, int(qs.get("page", ["1"])[0] or 1))))
             if p == "/api/wiki":
@@ -1061,6 +887,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(MANIFEST)
             if p in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"):
                 return self.send_file(os.path.join(STATIC, p[1:]), "image/png")
+            if p == "/player-still.jpg":
+                return self.send_file(os.path.join(STATIC, "player-still.jpg"), "image/jpeg")
+            if p == "/cinema-hero.jpg":
+                return self.send_file(os.path.join(STATIC, "cinema-hero.jpg"), "image/jpeg")
+            if p == "/cinema-salon-hero.jpg":
+                return self.send_file(os.path.join(STATIC, "cinema-salon-hero.jpg"), "image/jpeg")
+            if p == "/cinema-salon-room.jpg":
+                return self.send_file(os.path.join(STATIC, "cinema-salon-room.jpg"), "image/jpeg")
             if p.startswith("/api/room/") and p.endswith("/info"):
                 with rooms_lock:
                     room = rooms.get(p.split("/")[3])
@@ -1078,18 +912,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not info:
                     return self.send_json({"error": "У этого фильма нет видеофайла"}, 404)
                 return self.send_json(info)
-            if p.startswith("/api/subs/"):
-                ident, _, name = p[len("/api/subs/"):].partition("/")
-                vtt = fetch_subtitles(urllib.parse.unquote(ident), urllib.parse.unquote(name))
-                if vtt is None:
-                    return self.send_error(404)
-                data = vtt.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/vtt; charset=utf-8")
-                self.send_header("Cache-Control", "public, max-age=86400")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                return self.wfile.write(data)
             if p == "/api/new-room":
                 return self.send_json({"id": secrets.token_urlsafe(5)})
             if p.startswith("/api/room/") and p.endswith("/events"):
@@ -1230,7 +1052,30 @@ class Handler(BaseHTTPRequestHandler):
             timer.start()
 
 
+ROOM_TTL = 7 * 86400  # комнату, в которую не заходили неделю, удаляем вместе с чатом и историей
+
+
+def prune_old_rooms(now=None):
+    """Удаляет комнаты без зрителей, где не было входа дольше недели. Возвращает список удалённых id."""
+    now = now or time.time()
+    with rooms_lock:
+        old = [rid for rid, r in rooms.items() if not r.clients and now - r.last_active > ROOM_TTL]
+        for rid in old:
+            rooms.pop(rid, None)
+    return old
+
+
+def _prune_loop():
+    while True:
+        time.sleep(3600)
+        try:
+            prune_old_rooms()
+        except Exception as e:  # очистка не должна ронять сервер
+            print("очистка комнат:", e)
+
+
 if __name__ == "__main__":
+    threading.Thread(target=_prune_loop, daemon=True).start()
     try:
         srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as e:

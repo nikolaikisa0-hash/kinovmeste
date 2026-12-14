@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b10">
+<meta name="theme-color" content="#f2eee8">
 <meta name="robots" content="noindex">
 <title>Панель · КиноВместе</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠</text></svg>">
@@ -110,6 +110,55 @@
     .tile .num { font-size: 26px; }
     .card { padding: 14px; }
   }
+
+/* CLUB EDITORIAL ADMIN */
+:root { --bg:#f2eee8;--bg2:#fffdf9;--panel:#fffaf5;--panel2:#eee6de;--panel3:#e2d6cc;--line:rgba(54,35,29,.13);--text:#261b18;--muted:#766a64;--dim:#948780;--accent:#b83f34;--accent2:#d98650;--violet:#9a5142;--ok:#57806b;--warn:#c38839;--grad:linear-gradient(125deg,#bd4438,#d96c49); }
+body { background:#f2eee8; color:#261b18; }
+header { padding:12px clamp(18px,5vw,76px); background:rgba(242,238,232,.94); border-bottom-color:rgba(54,35,29,.13); }
+.logo { font:800 16px/1 "Manrope",sans-serif; letter-spacing:-.7px; gap:10px; }
+.logo .mark { width:36px;height:36px;border-radius:50%;background:#30221d;color:transparent;font-size:0; }
+.logo .mark::after { content:"К";color:#f6eee6;font:800 15px/1 "Manrope",sans-serif; }
+.logo b { color:#b83f34;background:none;-webkit-text-fill-color:currentColor; }
+header .muted { color:#796d66; }
+.btn { min-height:40px;padding:9px 14px;border-radius:7px;color:#fffaf5;background:#a93830;box-shadow:none;font-size:12px; }
+.btn:hover { background:#8f302a;filter:none;box-shadow:0 7px 18px rgba(125,42,35,.14); }
+.btn.ghost { color:#40312a;background:transparent;border-color:rgba(54,35,29,.18); }
+.btn.ghost:hover { background:#e9dfd6;filter:none; }
+.btn.danger { color:#9f3c31;background:#f5e4dd;border-color:#e8c5bb; }
+.btn.on { color:white;background:#a93830;border-color:#a93830; }
+main { max-width:1240px;padding:34px 24px 70px; }
+h1 { font:700 clamp(25px,4vw,38px)/1.12 "Manrope",sans-serif;letter-spacing:-.06em; }
+h2 { color:#8c7a70;font-size:10px;letter-spacing:.17em; }
+.card { padding:21px;border:1px solid rgba(54,35,29,.1);border-radius:8px;background:#fffaf5;box-shadow:0 8px 24px rgba(42,27,20,.04); }
+.login { border-radius:12px;padding:30px;box-shadow:0 20px 60px rgba(42,27,20,.1); }
+.field { color:#342721;background:#fffdf9;border-color:rgba(54,35,29,.15);border-radius:6px; }
+.field::placeholder { color:#9a8d85; }
+.field:focus { border-color:#a84739;box-shadow:0 0 0 3px rgba(184,63,52,.1); }
+.err { color:#a93830; }
+ol.steps { color:#685b54; }
+code { color:#63352c;background:#f0e6dd;border-radius:4px; }
+.tile .num { font:700 31px/1.1 "Manrope",sans-serif;letter-spacing:-.05em; }
+.tile .lbl { color:#766a64; }
+.tile .extra,.hint,.upd { color:#948780; }
+.bar { background:#e7ddd4; }
+.bar i { background:#688672; }
+.bar.mid i { background:#c38839; }
+.bar.high i { background:#b83f34; }
+.col i { border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#d98650,#b83f34); }
+.col.today i { background:linear-gradient(180deg,#dcaa74,#9a5142); }
+.col small { color:#948780; }
+.film .n { color:#b35c42; }
+.room { border-color:rgba(54,35,29,.1); }
+.room .title { color:#2b201b; }
+.room .meta,.film small { color:#82756d; }
+.pill { color:#59483e;background:#f1e8df;border-color:rgba(54,35,29,.12); }
+.pill.play { color:#426d55;background:#e7f0e8;border-color:#c8dfcf; }
+.pill.pause { color:#8e6328;background:#f6eddc;border-color:#eadab8; }
+.person { color:#514139;background:#eee6de; }
+.live { background:#57806b;box-shadow:0 0 0 0 rgba(87,128,107,.45); }
+.toast { color:#f8eee5;background:rgba(48,34,29,.96);border-color:rgba(255,245,234,.16);border-radius:6px; }
+@media(max-width:760px) { main { padding:24px 13px 52px; } .card { padding:15px; } .login { padding:24px 17px; } }
+
 </style>
 </head>
 <body>

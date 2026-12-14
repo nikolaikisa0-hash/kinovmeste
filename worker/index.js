@@ -1,5 +1,5 @@
 // КиноВместе — версия сервера для Cloudflare Workers.
-// Повторяет server.py: каталог Internet Archive, YouTube, субтитры и комнаты.
+// Повторяет server.py: YouTube, Rutube, VK по ссылке и комнаты.
 // Комната = Durable Object; синхронизация через WebSocket (комната «спит» между событиями)
 // или запасной канал Server-Sent Events, действия — POST. Реестр комнат — отдельный Durable Object.
 import { DurableObject } from "cloudflare:workers";
@@ -9,43 +9,24 @@ import ADMIN_HTML from "../static/admin.html";
 import ICON_192 from "../static/icon-192.png";
 import ICON_512 from "../static/icon-512.png";
 import ICON_APPLE from "../static/apple-touch-icon.png";
+import PLAYER_STILL from "../static/player-still.jpg";
+import CINEMA_HERO from "../static/cinema-hero.jpg";
+import CINEMA_SALON_HERO from "../static/cinema-salon-hero.jpg";
+import CINEMA_SALON_ROOM from "../static/cinema-salon-room.jpg";
 
 // «значок на телефоне»: сайт открывается как приложение
 const MANIFEST = JSON.stringify({
   name: "КиноВместе", short_name: "КиноВместе", lang: "ru", start_url: "/", scope: "/", display: "standalone",
-  background_color: "#0b0b10", theme_color: "#0b0b10", description: "Смотрите фильмы вместе с друзьями",
+  background_color: "#f2eee8", theme_color: "#f2eee8", description: "Смотрите фильмы вместе с друзьями",
   icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }],
 });
 const ICONS = { "/icon-192.png": ICON_192, "/icon-512.png": ICON_512, "/apple-touch-icon.png": ICON_APPLE };
 
-const UA = { "User-Agent": "KinoVmeste/1.0 (watch-party; public-domain films)" };
-
-const FEATURE_FILMS = "collection:(feature_films) AND mediatype:(movies)";
-
-// Подборки со своей базовой коллекцией (заменяют FEATURE_FILMS)
-const COLLECTIONS = {
-  soviet: FEATURE_FILMS + ' AND (subject:(soviet OR ussr OR russian OR "советский") OR language:(rus OR russian))',
-  cartoons: "mediatype:(movies) AND (collection:(classic_cartoons) OR " +
-            "(collection:(animationandcartoons) AND year:[1900 TO 1960]))",
-};
-
-// Жанры -> поисковые запросы archive.org (внутри FEATURE_FILMS)
-const GENRES = {
-  horror: "subject:(horror)",
-  comedy: "subject:(comedy)",
-  scifi: 'subject:("science fiction" OR sci-fi)',
-  western: "subject:(western)",
-  noir: 'subject:("film noir" OR noir)',
-  drama: "subject:(drama)",
-  crime: "subject:(crime OR mystery)",
-  silent: "subject:(silent)",
-  war: "subject:(war)",
-};
+const UA = { "User-Agent": "KinoVmeste/1.0 (watch-party)" };
 
 const REACTIONS = new Set(["😂", "😱", "❤️", "👍", "🔥", "😢", "🍿", "👏"]);
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
-const CYRILLIC = /[а-яё]/i;
 
 // Кэш в памяти изолята (Cache API не работает на *.workers.dev)
 const memo = new Map();
@@ -61,9 +42,6 @@ async function fetchJson(url, ttl = 600) {
   return data;
 }
 
-const first = v => Array.isArray(v) ? v[0] : v;
-const joined = v => Array.isArray(v) ? v.join(" ") : (v || "");
-
 function stripHtml(s) {
   return String(s).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
@@ -71,59 +49,6 @@ function stripHtml(s) {
 function unescapeHtml(s) {
   return String(s || "").replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, e) =>
     ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'" }[e]));
-}
-
-async function ruToEnTitles(q) {
-  // Переводит русское название фильма в английское через Википедию
-  const wiki = params => fetchJson("https://ru.wikipedia.org/w/api.php?" +
-    new URLSearchParams({ ...params, format: "json" }), 86400);
-  try {
-    const found = await wiki({ action: "query", list: "search", srsearch: q + " фильм", srlimit: "5" });
-    const titles = found.query.search.map(s => s.title);
-    if (!titles.length) return [];
-    const links = await wiki({ action: "query", titles: titles.join("|"), prop: "langlinks",
-                               lllang: "en", lllimit: "50" });
-    const out = [];
-    for (const page of Object.values(links.query?.pages || {})) {
-      for (const ll of page.langlinks || []) {
-        const en = ll["*"].replace(/\s*\([^)]*\)$/, "").replaceAll('"', "").trim();
-        if (en && !out.includes(en)) out.push(en);
-      }
-    }
-    return out.slice(0, 5);
-  } catch {
-    return [];  // без перевода просто ищем как есть
-  }
-}
-
-async function searchMovies(q, genre, page, sort) {
-  const parts = [COLLECTIONS[genre] || FEATURE_FILMS];
-  if (q) {
-    const safe = q.replaceAll('"', " ").trim();
-    const alts = CYRILLIC.test(safe)
-      ? (await ruToEnTitles(safe)).map(t => ` OR title:("${t}")`).join("") : "";
-    parts.push(`(title:(${safe}) OR subject:(${safe}) OR creator:(${safe})${alts})`);
-  }
-  if (GENRES[genre]) parts.push(GENRES[genre]);
-  const sortField = { popular: "downloads desc", new: "addeddate desc",
-                      year: "year desc", old: "year asc" }[sort] || "downloads desc";
-  const params = new URLSearchParams([
-    ["q", parts.join(" AND ")],
-    ...["identifier", "title", "year", "downloads", "description"].map(f => ["fl[]", f]),
-    ["sort[]", sortField], ["rows", "36"], ["page", String(page)], ["output", "json"],
-  ]);
-  const data = await fetchJson("https://archive.org/advancedsearch.php?" + params);
-  const resp = data.response || {};
-  return {
-    total: resp.numFound || 0,
-    items: (resp.docs || []).map(d => ({
-      id: d.identifier,
-      title: first(d.title) || d.identifier,
-      year: d.year,
-      downloads: d.downloads || 0,
-      description: stripHtml(joined(d.description)).slice(0, 300),
-    })),
-  };
 }
 
 async function youtubeSearch(env, q, pageToken) {
@@ -155,10 +80,22 @@ async function youtubeSearch(env, q, pageToken) {
   return { items, next: data.nextPageToken || null, total: data.pageInfo?.totalResults || 0 };
 }
 
+// Что показываем на вкладке Rutube без запроса: не советское кино, а концерты и стендап официальных каналов
+const RUTUBE_FEED = ["концерт", "stand up"];
+
+async function rutubeFeed() {
+  const lists = await Promise.all(RUTUBE_FEED.map(q => rutubeSearch(q, 1)));
+  const items = [];
+  const longest = Math.max(...lists.map(l => l.items.length));
+  for (let i = 0; i < longest; i++) for (const l of lists) if (l.items[i]) items.push(l.items[i]);
+  return { items, next: null, total: items.length };
+}
+
 async function rutubeSearch(q, page) {
   // поиск по Rutube — публичный, без ключа. Только официальные каналы (Мосфильм, телеканалы, студии):
   // обычные загрузки там часто пиратские, а их мы не показываем
-  q = q.trim() || "Мосфильм";
+  q = q.trim();
+  if (!q) return rutubeFeed();
   const data = await fetchJson("https://rutube.ru/api/search/video/?" +
     new URLSearchParams({ query: q, page: String(page) }), 1800);
   const items = (data.results || []).filter(r => r.is_official && !r.is_adult && RUTUBE_ID.test(r.id || "")).map(r => ({
@@ -216,16 +153,6 @@ async function youtubeInfo(vid) {
            source: "youtube", ytId: vid, url: watch, subs: [] };
 }
 
-function subtitleLabel(name) {
-  const low = name.toLowerCase();
-  const asr = low.includes(".asr.") ? " (авто)" : "";
-  for (const [code, label] of [["rus", "Русские"], [".ru.", "Русские"], ["eng", "English"], [".en.", "English"],
-                               ["spa", "Español"], ["fre", "Français"], ["ger", "Deutsch"]]) {
-    if (low.includes(code)) return label + asr;
-  }
-  return asr ? "English (авто)" : name.split("/").pop();
-}
-
 const RUTUBE_ID = /^[0-9a-f]{32}$/;
 const VK_KEY = /^(-?\d{1,12})_(\d{1,12})(?:_([0-9a-f]{1,32}))?$/;
 
@@ -272,56 +199,7 @@ async function movieInfo(ident) {
   if (ident.startsWith("yt:")) return youtubeInfo(ident.slice(3));
   if (ident.startsWith("rt:")) return rutubeInfo(ident.slice(3));
   if (ident.startsWith("vk:")) return vkInfo(ident.slice(3));
-  const data = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(ident), 3600);
-  const files = data.files || [], meta = data.metadata || {};
-  const score = f => {
-    const name = (f.name || "").toLowerCase(), fmt = (f.format || "").toLowerCase();
-    if (!/\.(mp4|ogv|webm)$/.test(name)) return -1;
-    let s = 0;
-    if (name.endsWith(".mp4")) s += 100;
-    if (fmt.includes("h.264")) s += 50;
-    if (name.includes("512kb") || fmt.includes("512kb")) s += 10;  // лёгкая версия — хороший запасной вариант
-    s += Math.min(Math.floor((parseInt(f.size, 10) || 0) / 50_000_000), 40);  // чем больше, тем качественнее
-    return s;
-  };
-  let best = null;
-  for (const f of files) if (score(f) >= 0 && (!best || score(f) > score(best))) best = f;
-  if (!best) return null;
-  // лёгкая версия для медленного интернета (если она есть и это не тот же файл)
-  const lite = files.find(f => /512kb.*\.mp4$/i.test(f.name || "") && f.name !== best.name);
-  const subs = files.filter(f => /\.(srt|vtt)$/i.test(f.name || "")).map(f => ({
-    label: subtitleLabel(f.name),
-    url: `/api/subs/${encodeURIComponent(ident)}/${encodeURIComponent(f.name)}`,
-  }));
-  return {
-    id: ident,
-    title: first(meta.title) || ident,
-    year: meta.year || String(meta.date || "").slice(0, 4),
-    description: stripHtml(joined(meta.description)).slice(0, 1200),
-    url: `https://archive.org/download/${encodeURIComponent(ident)}/${encodeURIComponent(best.name)}`,
-    lite: lite ? `https://archive.org/download/${encodeURIComponent(ident)}/${encodeURIComponent(lite.name)}` : null,
-    subs,
-  };
-}
-
-async function fetchSubtitles(ident, name) {
-  // Скачивает .srt/.vtt с archive.org и отдаёт в формате WebVTT
-  if (!/\.(srt|vtt)$/i.test(name)) return null;
-  const r = await fetch(`https://archive.org/download/${encodeURIComponent(ident)}/${encodeURIComponent(name)}`,
-                        { headers: UA });
-  if (!r.ok) return null;
-  const raw = await r.arrayBuffer();
-  let text;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
-  } catch {
-    try { text = new TextDecoder("windows-1251").decode(raw); }
-    catch { text = new TextDecoder().decode(raw); }
-  }
-  text = text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
-  // таймкоды в виде 00:00:45,77 -> 00:00:45.770 (WebVTT требует ровно 3 цифры)
-  text = text.replace(/(\d{2}:\d{2}:\d{2})[.,](\d{1,3})\b/g, (_, t, ms) => `${t}.${ms.padEnd(3, "0")}`);
-  return text.trimStart().startsWith("WEBVTT") ? text : "WEBVTT\n\n" + text;
+  return null;
 }
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
@@ -341,7 +219,7 @@ const enc = new TextEncoder();
 class Forbidden extends Error {}
 class TooFast extends Forbidden {}
 
-const CONTROL_ACTIONS = new Set(["load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck", "schedule"]);
+const CONTROL_ACTIONS = new Set(["load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck"]);
 const MOVIE_ID = /^[\w.:-]{1,160}$/;
 const MSG_REACTS = new Set(["👍", "❤️", "😂", "😮", "😢", "🔥"]);
 const AVATAR = /^\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\u200d\ufe0f\p{Extended_Pictographic}]{0,6}$/u;
@@ -373,7 +251,6 @@ export class Room extends DurableObject {
     this.proposals = [];   // фильмы, предложенные комнате: { id, title, by, votes: [имена] }
     this.history = [];     // что уже смотрели вместе
     this.breakUntil = null;  // «перерыв на 5 минут»: до какого времени
-    this.schedule = null;    // сеанс по расписанию: когда начинаем
     this.title = "";         // название комнаты, например «Пятничное кино»
     this.pinned = null;      // 📌 закреплённое сообщение: { id, name, text }
     this.banned = {};        // кого выгнали: client_id или «n:имя» -> до какого времени
@@ -395,7 +272,7 @@ export class Room extends DurableObject {
       updated: this.updated, created: this.created, lastActive: this.lastActive, emptySince: this.emptySince,
       chat: this.chat, adminKey: this.adminKey, everyone: this.everyone,
       proposals: this.proposals, history: this.history, breakUntil: this.breakUntil,
-      schedule: this.schedule, banned: this.banned, session: this.session, title: this.title, pinned: this.pinned,
+      banned: this.banned, session: this.session, title: this.title, pinned: this.pinned,
     });
   }
 
@@ -413,6 +290,12 @@ export class Room extends DurableObject {
 
   sockets() {
     return this.ctx.getWebSockets().filter(ws => ws.readyState === WS_OPEN && !ws.deserializeAttachment()?.gone);
+  }
+
+  // удаление комнаты, в которую не заходили неделю: стираем всё её хранилище (чат, историю)
+  async wipe() {
+    if (this.live().length) return;
+    await this.ctx.storage.deleteAll();
   }
 
   // все, кто сейчас на связи: через WebSocket и через запасной SSE
@@ -463,7 +346,6 @@ export class Room extends DurableObject {
     return { type: "state", movie: this.movie, playing: this.playing,
              position: this.currentPosition(), users: this.users(), everyone: this.everyone,
              admin: this.adminName(), lags: this.lags(), breakLeft: this.breakLeft(), avatars: this.avatars(),
-             scheduleLeft: this.schedule && !this.playing ? (this.schedule - Date.now()) / 1000 : null,
              roomTitle: this.title };
   }
 
@@ -474,7 +356,7 @@ export class Room extends DurableObject {
   // сводка для панели администратора сайта
   snapshot() {
     return { users: this.users(), admin: this.adminName(), title: this.title,
-             movie: this.movie && { id: this.movie.id, title: this.movie.title, source: this.movie.source || "archive" },
+             movie: this.movie && { id: this.movie.id, title: this.movie.title, source: this.movie.source || "" },
              playing: this.playing, position: this.position, updated: this.updated, everyone: this.everyone,
              created: this.created, lastActive: this.lastActive };
   }
@@ -630,7 +512,7 @@ export class Room extends DurableObject {
       await this.ctx.storage.deleteAlarm();
       await this.ctx.storage.deleteAll();
       Object.assign(this, { movie: null, playing: false, position: 0, chat: [], adminKey: null, everyone: true,
-                            presence: {}, proposals: [], history: [], breakUntil: null, schedule: null,
+                            presence: {}, proposals: [], history: [], breakUntil: null,
                             banned: {}, session: null, title: "", pinned: null });
       return { ok: true };
     }
@@ -785,7 +667,7 @@ export class Room extends DurableObject {
       this.breakUntil = null;
       // предложение выполнено, а фильм попадает в историю комнаты
       this.proposals = this.proposals.filter(p => p.id !== this.movie.id);
-      this.history = [{ id: this.movie.id, title: this.movie.title, source: this.movie.source || "archive",
+      this.history = [{ id: this.movie.id, title: this.movie.title, source: this.movie.source || "",
                         by: name, at: Date.now() }, ...this.history.filter(h => h.id !== this.movie.id)].slice(0, 20);
       this.broadcast(this.extras());
       this.session = { movieId: this.movie.id, startedAt: null, messages: 0, reacts: {}, talk: {} };
@@ -794,7 +676,6 @@ export class Room extends DurableObject {
       this.position = this.positionFrom(body);
       this.playing = true;
       this.breakUntil = null;
-      this.schedule = null;
       if (this.session && !this.session.startedAt) this.session.startedAt = Date.now();
       sysMsg = `${name}: ▶ пуск`;
     } else if (t === "pause") {
@@ -815,16 +696,8 @@ export class Room extends DurableObject {
       // общий отсчёт «3-2-1»: ставим на паузу, а запуск пришлёт тот, кто начал отсчёт
       this.position = this.positionFrom(body);
       this.playing = false;
-      this.schedule = null;  // отсчёт пошёл — расписание выполнено
       this.broadcast({ type: "countdown", name });
       sysMsg = `${name} запустил(а) обратный отсчёт ⏱`;
-    } else if (t === "schedule") {
-      // 🗓 сеанс по расписанию: время в секундах от «сейчас» — часы у всех разные
-      const sec = Number(body.in);
-      this.schedule = Number.isFinite(sec) && sec > 0 && sec < 7 * 86400 ? Date.now() + sec * 1000 : null;
-      this.position = this.currentPosition();
-      this.playing = false;
-      sysMsg = this.schedule ? `🗓 ${name} назначил(а) сеанс` : `${name} отменил(а) сеанс`;
     } else if (t === "break") {
       // перерыв: пауза у всех и общий таймер
       const min = Math.min(30, Math.max(1, Math.round(Number(body.minutes) || 5)));
@@ -978,7 +851,7 @@ export class Room extends DurableObject {
       if (!this.movie || !(stars >= 1 && stars <= 5)) return;
       let h = this.history.find(x => x.id === this.movie.id);
       if (!h) {  // фильм включили до того, как появилась история, — заводим запись сейчас
-        h = { id: this.movie.id, title: this.movie.title, source: this.movie.source || "archive", by: name, at: Date.now() };
+        h = { id: this.movie.id, title: this.movie.title, source: this.movie.source || "", by: name, at: Date.now() };
         this.history = [h, ...this.history].slice(0, 20);
       }
       h.ratings = { ...(h.ratings || {}), [name]: stars };
@@ -1075,6 +948,15 @@ export class Registry extends DurableObject {
       if (!r.users.length && now - r.seen > 3 * DAY_MS) delete this.rooms[k];
     }
     await this.ctx.storage.put({ rooms: this.rooms, usage: this.usage, days: this.days, films: this.films });
+  }
+
+  // комнаты без зрителей, где не было входа дольше недели: убираем из реестра и возвращаем их id
+  async sweep(now = Date.now()) {
+    const old = Object.entries(this.rooms).filter(([, r]) => !r.users.length && now - r.seen > 7 * DAY_MS).map(([k]) => k);
+    if (!old.length) return [];
+    old.forEach(k => delete this.rooms[k]);
+    await this.ctx.storage.put({ rooms: this.rooms });
+    return old;
   }
 
   async remove(id) {
@@ -1200,14 +1082,16 @@ async function adminApi(request, env, url) {
 // ---------------- HTTP ----------------
 
 export default {
+  // ежедневная очистка по расписанию Cloudflare (см. triggers в wrangler.jsonc)
+  async scheduled(event, env) {
+    const ids = await env.REGISTRY.get(env.REGISTRY.idFromName("all")).sweep();
+    await Promise.all(ids.map(id => env.ROOMS.get(env.ROOMS.idFromName(id)).wipe()));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname, qs = url.searchParams;
     try {
-      if (p === "/api/search") {
-        const page = Math.max(1, parseInt(qs.get("page") || "1", 10) || 1);
-        return json(await searchMovies(qs.get("q") || "", qs.get("genre") || "", page, qs.get("sort") || "popular"));
-      }
       if (p === "/api/yt/search") return json(await youtubeSearch(env, qs.get("q") || "", qs.get("page") || ""));
       if (p === "/api/rutube/search") {
         return json(await rutubeSearch(qs.get("q") || "", Math.max(1, parseInt(qs.get("page") || "1", 10) || 1)));
@@ -1232,13 +1116,6 @@ export default {
         const info = await movieInfo(decodeURIComponent(p.slice("/api/movie/".length)));
         return info ? json(info) : json({ error: "У этого фильма нет видеофайла" }, 404);
       }
-      if (p.startsWith("/api/subs/")) {
-        const [ident, ...rest] = p.slice("/api/subs/".length).split("/");
-        const vtt = await fetchSubtitles(decodeURIComponent(ident), decodeURIComponent(rest.join("/")));
-        if (vtt == null) return new Response("Not found", { status: 404 });
-        return new Response(vtt, { headers: {
-          "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=86400" } });
-      }
       if (p === "/api/new-room") return json({ id: newRoomId() });
       if (p.startsWith("/api/admin/")) return await adminApi(request, env, url);
       const m = p.match(/^\/api\/room\/([\w-]{1,64})\/(events|action|ws|info)$/);
@@ -1253,6 +1130,10 @@ export default {
       return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
     if (ICONS[p]) return new Response(ICONS[p], { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=604800" } });
+    if (p === "/player-still.jpg") return new Response(PLAYER_STILL, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" } });
+    if (p === "/cinema-hero.jpg") return new Response(CINEMA_HERO, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" } });
+    if (p === "/cinema-salon-hero.jpg") return new Response(CINEMA_SALON_HERO, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" } });
+    if (p === "/cinema-salon-room.jpg") return new Response(CINEMA_SALON_ROOM, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" } });
     return new Response("Not found", { status: 404 });
   },
 };
