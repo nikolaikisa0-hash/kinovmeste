@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2eee8">
+<meta name="theme-color" content="#0e0b0a">
 <title>КиноВместе</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -190,8 +190,6 @@
   .reactbar button { background: none; border: 0; border-radius: 10px; width: 36px; height: 36px; cursor: pointer; font-size: 20px;
     line-height: 1; transition: transform .2s cubic-bezier(.3,1.8,.5,1), background .2s; }
   .reactbar button:hover { transform: scale(1.3) translateY(-2px); background: var(--panel2); }
-  .reactbar .rmore { display: none; }
-  .reactbar.open .rmore { display: inline-block; }
   .reactbar .rtoggle { font-size: 16px; color: var(--muted); }
   .reactbar button:active { transform: scale(.9); }
   .tools { display: flex; gap: 6px; position: relative; }
@@ -262,7 +260,7 @@
     .room.fs:not(.nochat) .toolbar { right: 14px; }
   }
   .room.fs .stage { transition: right .45s cubic-bezier(.2,.9,.3,1); }
-  .room.fs .side { position: absolute; top: 14px; right: 14px; bottom: 76px; width: min(366px, 82vw); z-index: 6; height: auto;
+  .room.fs .side { position: absolute; top: 14px; right: 14px; bottom: 14px; width: min(366px, 82vw); z-index: 6; height: auto;
     background: rgba(12,12,20,.5); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
     border: 1px solid rgba(255,255,255,.1); border-radius: 20px; box-shadow: var(--shadow); opacity: 1 !important;
     transition: transform .45s cubic-bezier(.2,.9,.3,1), opacity .35s; overflow: hidden; }
@@ -661,7 +659,7 @@ body:has(.room) header .btn.ghost:hover { color:#fffaf5; background:#33211b; }
 .room:not(.fs) .people { border-color:rgba(255,231,211,.09); }
 .room:not(.fs) .person { color:#f2e6dc; background:#261a16; }
 .room:not(.fs) .msgs { gap:9px; padding:15px 14px; }
-.room:not(.fs) .bubble { color:#f1e7df; background:#2b1d19; border-radius:4px 12px 12px 12px; font-size:12px; }
+.room:not(.fs) .bubble { color:#f1e7df; background:#2b1d19; border-radius:4px 12px 12px 12px; font-size:14px; }
 .room:not(.fs) .msg.mine .bubble { color:#fffaf5; background:#8f382f; border-radius:12px 4px 12px 12px; }
 .room:not(.fs) .msg .ava { border:1px solid rgba(255,231,211,.18); }
 .room:not(.fs) .quick button { color:#cbb9ac; background:#201613; border:1px solid rgba(255,231,211,.08); border-radius:4px; }
@@ -732,68 +730,47 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 
-/* Final layout pass: keep the film frame true to cinema proportions. */
-.room:not(.fs) {
-  height: auto;
-  min-height: 0;
-  align-items: stretch;
-}
-.room:not(.fs) .stage { min-height: 0; }
-.room:not(.fs) .screen {
-  flex: none;
-  width: 100%;
-  min-height: 0;
-  aspect-ratio: 16 / 9;
-}
-.room:not(.fs) .player { width: 100%; height: 100%; min-width: 0; }
-.room:not(.fs) #player #yt,
-.room:not(.fs) #player iframe { min-height: 0; }
-.room:not(.fs) .side { min-height: 0; }
-.hero { isolation: isolate; }
-.catalog { padding-bottom: 28px; }
-.card:focus-visible { outline-offset: 5px; border-radius: 15px; }
-
-@media (min-width: 901px) {
-  .room:not(.fs) { min-height: 520px; }
-  .room:not(.fs) .side { border-radius: 0 0 16px 0; }
-  .room:not(.fs) .stage { padding-bottom: 2px; }
-}
-@media (max-width: 900px) {
-  .room:not(.fs) { grid-template-columns: minmax(0,1fr); }
-  .room:not(.fs) .side {
-    height: 62vh;
-    min-height: 390px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0 0 16px 16px;
-  }
-}
-@media (max-width: 560px) {
-  .room:not(.fs) .screen { aspect-ratio: 16 / 9; }
-  .room:not(.fs) .side { height: 68vh; min-height: 420px; }
-  .hero { min-height: min(490px, calc(100svh - 76px)); }
-  .catalog { padding-bottom: 18px; }
-}
-
-
-/* Room interaction pass: chat and attendees float over the cinema frame. */
-.room:not(.fs) { display:block; position:relative; height:auto; min-height:0; overflow:hidden; }
-.room:not(.fs) .stage { position:relative; padding-bottom:0; }
-.room:not(.fs) .stage .toolbar {
-  position:absolute; left:34px; right:34px; bottom:23px; z-index:7; min-height:62px; padding:9px 12px;
-  border:1px solid rgba(255,231,211,.16); border-radius:9px;
-  background:linear-gradient(110deg,rgba(19,13,11,.92),rgba(33,21,17,.78));
-  box-shadow:0 12px 34px rgba(0,0,0,.32); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-}
-.room:not(.fs) .stage { width:100%; min-width:0; }
-.room:not(.fs) .side {
-  position:absolute; z-index:6; top:28px; right:32px; bottom:94px; width:min(350px,35%); height:auto; min-height:0;
-  display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(255,225,203,.2); border-radius:10px;
-  background:rgba(25,17,14,.84); box-shadow:0 22px 58px rgba(0,0,0,.42); backdrop-filter:blur(24px) saturate(1.2);
-  -webkit-backdrop-filter:blur(24px) saturate(1.2); transition:transform .28s ease,opacity .22s ease;
-}
-.room:not(.fs).nochat .side { transform:translateX(calc(100% + 42px)); opacity:0; pointer-events:none; }
+/* ---- Раскладка комнаты: видео, кнопки и чат стоят рядом и ничего не перекрывают ---- */
+:root { --head:73px; }
+.catalog { padding-bottom:28px; }
+.card:focus-visible { outline-offset:5px; border-radius:15px; }
+.room:not(.fs) { display:grid; grid-template-columns:minmax(0,1fr) 360px; max-width:none; height:calc(100vh - var(--head)); height:calc(100dvh - var(--head)); min-height:480px; border:0; }
+.room:not(.fs).nochat { grid-template-columns:minmax(0,1fr); }
+.room:not(.fs).nochat .side { display:none; }
+.room:not(.fs) .stage { min-height:0; padding:18px 20px 0; }
+.room:not(.fs) .screen { flex:1; min-height:0; aspect-ratio:auto; }
+.room:not(.fs) .player { width:100%; height:100%; min-width:0; }
+.room #player #yt,.room #player iframe { min-height:0; }
+.room:not(.fs) .toolbar { flex:none; flex-wrap:nowrap; min-height:70px; padding:12px 2px; }
+.room:not(.fs) .side { min-height:0; }
 .room:not(.fs) #chatBtn { display:inline-flex; }
+/* пока чат скрыт, на кнопке видно, что пришло новое */
+#chatBtn { position:relative; }
+#chatBtn.news::after { content:""; position:absolute; top:-4px; right:-4px; width:12px; height:12px; border-radius:50%; background:#f0a96e; border:2px solid #17110f; }
+@media(max-width:900px) {
+  .room:not(.fs) { display:flex; flex-direction:column; min-height:560px; }
+  .room:not(.fs) .stage { flex:none; padding:10px 10px 0; }
+  .room:not(.fs) .screen { flex:none; width:100%; aspect-ratio:16/9; }
+  .room:not(.fs) .toolbar { flex-wrap:wrap; min-height:0; padding:9px 1px; }
+  .room:not(.fs) .side { flex:1; height:auto; border-top:1px solid rgba(255,231,211,.1); }
+  .room.fs .side { bottom:10px; }
+}
+@media(max-width:560px) { :root { --head:63px; } }
+/* телефон в полном экране стоя: видео сверху, чат под ним */
+@media(max-width:900px) and (orientation:portrait) {
+  .room.fs:not(.nochat) .stage { bottom:calc(46vh + 20px); }
+}
+/* телефон лёжа: видео слева, чат справа */
+@media(max-height:520px) and (orientation:landscape) {
+  .room:not(.fs) { display:grid; grid-template-columns:minmax(0,1fr) 270px; min-height:0; }
+  .room:not(.fs) .screen { flex:1; aspect-ratio:auto; }
+  .room:not(.fs) .side { border-top:0; border-left:1px solid rgba(255,231,211,.1); }
+  .room:not(.fs) .toolbar { flex-wrap:nowrap; }
+  .room .reactbar { order:0; width:auto; }
+  .room .quick { display:none; }
+  .room.fs .side { top:10px; right:10px; bottom:10px; height:auto; width:280px; }
+  .room.fs:not(.nochat) .stage { right:300px; }
+}
 .panelHead { display:flex; align-items:center; gap:8px; min-height:54px; padding:8px 10px 0 13px; border-bottom:1px solid rgba(255,231,211,.11); }
 .panelTabs { display:flex; align-items:center; gap:4px; flex:1; min-width:0; }
 .panelTab { display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:8px 12px; border:0; border-radius:6px 6px 0 0; color:#b5a196; background:transparent; cursor:pointer; font:700 12px/1 "Manrope",sans-serif; transition:color .16s,background .16s; }
@@ -808,7 +785,7 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
 .peoplePane { overflow:auto; padding-bottom:12px; }
 .peoplePane h3 { padding-top:15px; }
 .room:not(.fs) .peoplePane .people { padding:0 15px 14px; }
-.room:not(.fs) .chatPane .alone { margin:10px 11px 0; padding:10px; font-size:11px; }
+.room:not(.fs) .chatPane .alone { margin:10px 11px 0; padding:10px; font-size:13px; }
 .room:not(.fs) .chatPane .alone .btn { display:flex; width:100%; margin-top:7px; justify-content:center; }
 .room:not(.fs) .chatPane .msgs { flex:1; min-height:0; overflow-y:auto; }
 .room:not(.fs) .chatPane .msgs:empty::before { content:"Начните разговор"; margin:auto; color:rgba(255,239,226,.43); font-size:12px; text-align:center; }
@@ -821,35 +798,211 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
 .room.fs .peoplePane { overflow:auto; }
 .room.fs .panelTab { color:#d3c1b5; }
 .room.fs .panelTab.on { color:#fff6ed; }
-.room:not(.fs) .stage .screen { position:relative; }
-.room:not(.fs) .stage .toolbar { position:absolute; z-index:7; }
-.room:not(.fs):not(.nochat) .player:has(.empty) .empty { transform:translateX(-23%); }
-.room:not(.fs).nochat .player:has(.empty) .empty { transform:none; }
-.room.fs:not(.nochat) .player:has(.empty) .empty { transform:translateX(-10%); }
-@media(max-width:900px) {
-  .room:not(.fs) .side { top:20px; right:20px; bottom:92px; width:min(340px,44%); }
-}
 @media(max-width:560px) {
-  .room:not(.fs) { overflow:visible; }
-  .room:not(.fs) .stage .toolbar {
-    position:relative; left:auto; right:auto; bottom:auto; min-height:0; margin:9px 0 1px; padding:7px 2px;
-    border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
-  }
-  .room:not(.fs) .side {
-    position:fixed; z-index:25; top:auto; right:10px; bottom:max(10px,env(safe-area-inset-bottom));
-    width:min(390px,calc(100vw - 20px)); height:min(64dvh,560px); max-height:calc(100dvh - 82px);
-    border-radius:12px; box-shadow:0 18px 70px rgba(0,0,0,.68);
-  }
-  .room:not(.fs).nochat .side { transform:translateY(calc(100% + 24px)); }
   .panelHead { min-height:48px; padding:6px 9px 0 10px; }
-  .panelTab { min-height:35px; padding:7px 10px; }
-  .panelClose { width:30px; height:30px; }
+  .panelTab { min-height:38px; padding:7px 10px; }
   .room:not(.fs) .chatPane .msgs { padding:11px 10px; }
-  .room:not(.fs):not(.nochat) .player:has(.empty) .empty { transform:none; }
   .room:not(.fs) .quick { padding:0 9px; }
   .room:not(.fs) .chatform { padding:9px; }
+  .room:not(.fs) .tools .btn.icon,.room:not(.fs) #syncBtn { width:40px; height:40px; min-height:40px; padding:6px; }
+  .room:not(.fs) .reactbar button { width:38px; height:36px; font-size:19px; }
+  .chatform input,.fsinput input,.sinput,.field input { font-size:16px; }  /* меньше 16px — iPhone сам увеличивает страницу */
+  .hero { min-height:min(490px,calc(100svh - 76px)); }
 }
 
+/* ---- Читаемость: остатки старой тёмно-фиолетовой темы ---- */
+:root { --violet:#a8483a; }
+body:has(.room) { --violet:#a8483a; }
+.logo .mark,.room .empty .big { position:relative; }
+.logo .mark::after,.room .empty .big::after { position:absolute; inset:0; display:grid; place-items:center; }
+.howto p,.detail p { color:inherit; }
+.howto p { font-size:14.5px; }
+.detail { overflow:hidden auto; }
+.detail:has(.backdrop) { color:#fbf1e8; background:#1a0f0d; --text:#fbf1e8; --muted:#cbb8ab; }
+.detail .backdrop { transform:none; }
+.detail h2 { padding-right:40px; font:700 25px/1.2 "Manrope",sans-serif; letter-spacing:-.03em; }
+.detail:has(.backdrop) .btn.ghost { color:#fbf1e8; background:rgba(255,240,226,.1); border-color:rgba(255,240,226,.28); }
+.detail:has(.backdrop) .btn.ghost:hover { background:rgba(255,240,226,.2); }
+.namecard h2,.sheet .head b { font-family:"Manrope",sans-serif; font-weight:800; letter-spacing:-.03em; }
+.sheet .head { background:inherit; }
+.wiki { color:inherit; background:rgba(150,100,70,.1); border-color:rgba(150,100,70,.22); }
+.wiki b { color:inherit; }
+.wiki a { color:inherit; }
+.bubble a,.moments b { color:#f3b985; }
+.tc { background:rgba(226,160,102,.24); color:#ffd9b5; }
+.tc:hover { background:rgba(226,160,102,.42); }
+.pill { color:#f3c79f; background:rgba(226,160,102,.14); border-color:rgba(226,160,102,.34); }
+.mitem.on { color:#ffd9b5; background:rgba(226,160,102,.16); }
+.replybar,.pinned { background:rgba(226,160,102,.13); border-color:rgba(226,160,102,.4); }
+.mreacts button.on { background:rgba(195,75,61,.5); border-color:rgba(226,120,100,.8); }
+.breakov { background:radial-gradient(circle,rgba(38,20,15,.82),rgba(8,4,3,.93)); }
+.toast { color:#f9efe6; background:rgba(38,26,22,.95); border-color:rgba(255,231,211,.16); }
+.hero { min-height:clamp(430px,41vw,560px); padding:clamp(34px,5vw,72px); padding-top:clamp(66px,7vw,96px); }
+.hero::before { left:clamp(34px,5vw,72px); font-size:11px; }
+.hero h1 { font-size:clamp(42px,5.7vw,78px); line-height:1.02; letter-spacing:-.052em; }
+.feats span { font-size:12px; }
+.recent h3 { font-size:11px; letter-spacing:.12em; }
+.tab,.card .t { font-size:14px; }
+.card .y { font-size:12px; }
+.info { padding-left:28px; padding-right:28px; }
+.grid { padding-left:28px; padding-right:28px; }
+.room:not(.fs) .bubble.big { font-size:30px; }
+@media(max-width:560px) {
+  .info,.grid { padding-left:13px; padding-right:13px; }
+  .hero { padding:58px 20px 25px; }
+  .hero::before { left:20px; }
+  .hero h1 { font-size:clamp(40px,11.5vw,60px); }
+}
+
+.resume { margin-left:0; background:rgba(28,16,13,.86); border-radius:12px; }
+.resume .txt small { color:#c9b5a7; }
+.detail .close,.resume .x { color:#2b1a16; background:#f1e6da; }
+.detail .close:hover,.resume .x:hover { color:#fff; background:#9b2727; }
+.room.fs .toolbar .btn.ghost:not(.on) { color:#f6eee7; background:rgba(255,240,226,.08); border-color:rgba(255,231,211,.18); }
+.feats span { display:inline-flex; align-items:center; gap:5px; }
+@media(max-width:560px) {
+  .resume { flex-wrap:wrap; padding:14px; }
+  .resume .txt { flex:1 1 calc(100% - 100px); }
+  .resume .btn { order:3; width:100%; justify-content:center; }
+  .hero { padding-top:66px; }
+}
+@media(max-width:900px) and (orientation:portrait) { .room.fs .side { left:10px; right:10px; width:auto; } }
+@media(max-height:520px) and (orientation:landscape) {
+  .room.fs .side { left:auto; }
+  body:has(.room) .garland { display:none; }
+  body:has(.garland) .room:not(.fs) .stage { padding-top:10px; }
+}
+
+/* ---- Приколы ---- */
+.reactbar { position:relative; overflow:visible !important; }
+.reactbar .rtoggle[aria-expanded=true] { background:var(--panel3); color:var(--text); }
+.tray { position:absolute; right:0; bottom:calc(100% + 12px); z-index:21; width:min(300px,calc(100vw - 24px)); padding:12px 14px 14px; border-radius:14px;
+  background:var(--panel); border:1px solid rgba(255,231,211,.18); box-shadow:var(--shadow); animation:menuIn .18s; }
+.tray[hidden] { display:none; }
+.room.fs .tray { bottom:auto; top:calc(100% + 14px); }
+.tray h5 { margin:10px 0 6px; font-size:12px; font-weight:700; color:var(--muted); }
+.tray h5:first-child { margin-top:0; }
+.trow { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.room .reactbar .tray button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:auto; height:auto; min-height:46px; padding:7px 2px;
+  border-radius:9px; background:var(--panel2); font-size:22px; }
+.tray button small { font-size:11px; font-weight:600; color:var(--muted); line-height:1.1; }
+.room .reactbar .tray button:hover { background:var(--panel3); transform:translateY(-2px); }
+.fx { position:absolute; inset:0; z-index:5; overflow:hidden; pointer-events:none; }
+.fx > * { position:absolute; }
+.fx .thrown { font-size:64px; line-height:1; margin:-32px 0 0 -32px; will-change:transform; }
+.fx .splat { width:190px; margin:-95px 0 0 -95px; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.fx .by { transform:translateX(-50%); padding:2px 8px; border-radius:8px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:700; white-space:nowrap; }
+.fx .drop { top:-60px; }
+.fx .ghost { left:50%; top:50%; font-size:min(46vh,30vw); line-height:1; }
+.combo { left:50%; top:16%; transform:translateX(-50%); padding:6px 20px; border-radius:14px; background:rgba(20,10,8,.72); color:#ffd9b0; font:800 clamp(24px,4.4vw,46px)/1.2 "Manrope",sans-serif; white-space:nowrap; }
+.reel { height:64px; overflow:hidden; width:min(560px,80vw); margin:16px auto 0; border-radius:12px; border:1px solid rgba(255,217,176,.4); background:rgba(0,0,0,.35); }
+.reel div { height:64px; display:flex; align-items:center; justify-content:center; padding:0 18px; font-size:19px; font-weight:700; }
+.reel span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reel.won { border-color:#f0ad75; box-shadow:0 0 0 4px rgba(240,173,117,.25); }
+#rouBtn { margin:2px 15px 14px; color:var(--text); background:var(--panel2); border-color:rgba(255,231,211,.2); }
+#rouBtn:hover { background:var(--panel3); }
+#rouBtn[hidden] { display:none; }
+/* новогодняя гирлянда под шапкой */
+.garland { position:absolute; left:0; right:0; top:100%; height:26px; display:flex; justify-content:space-around; overflow:hidden; pointer-events:none; }
+.garland::before { content:""; position:absolute; left:-10px; right:-10px; top:-1px; height:8px; background:radial-gradient(ellipse 34px 8px at 50% 0,transparent 88%,#3f5a3c 90%,#3f5a3c 100%,transparent 101%) 0 0/68px 8px repeat-x; }
+.garland i { width:9px; height:13px; margin-top:5px; flex:none; border-radius:50% 50% 55% 55%; background:var(--c); box-shadow:0 0 10px 1px var(--c); animation:bulb 2.4s ease-in-out infinite; animation-delay:var(--d); }
+/* в комнате гирлянда висит над видео и не лезет на чат */
+body:has(.garland) .room:not(.fs) .stage { padding-top:26px; }
+@media(min-width:901px) { body:has(.room:not(.fs):not(.nochat)) .garland { right:360px; } }
+@keyframes bulb { 50% { opacity:.35; box-shadow:none; } }
+.snow { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.snow i { position:absolute; top:-10px; border-radius:50%; background:#fff; animation:snowfall linear infinite; }
+@keyframes snowfall { to { transform:translate(var(--x),calc(100vh + 20px)); } }
+@media(prefers-reduced-motion:reduce) { .snow { display:none; } }
+/* ---- Единый тёмный зал: главная и комната в одних цветах ---- */
+:root { --bg:#0e0b0a; --bg2:#17110f; --panel:#1b1311; --panel2:#271b17; --panel3:#3a2721; --line:rgba(255,231,211,.12);
+  --text:#f6eee7; --muted:#b4a197; --dim:#8c786c; --accent:#c34b3d; --accent2:#e2a066; --shadow:0 22px 60px rgba(0,0,0,.45); }
+html { color-scheme:dark; }
+.btn.ghost { color:var(--text); background:rgba(255,240,226,.05); border-color:rgba(255,231,211,.18); }
+.btn.ghost:hover { color:#fff; background:rgba(255,240,226,.13); border-color:rgba(255,231,211,.34); }
+.btn.on,.btn.ghost.on { color:#fff; background:var(--accent); border-color:var(--accent); }
+.btn svg,.field .ico svg { width:19px; height:19px; flex:none; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#copyLink,#syncBtn { display:inline-flex; align-items:center; gap:8px; }
+/* шапка лежит прямо на кадре и темнеет при прокрутке */
+body:not(:has(.room)) header { position:sticky; top:0; background:linear-gradient(rgba(14,11,10,.92),rgba(14,11,10,.72)); border-bottom-color:rgba(255,231,211,.08); }
+body:not(:has(.room)) .logo { color:var(--text); }
+.logo b { color:#e0705f; }
+.logo .mark { background:#a63a31; }
+.sub { color:var(--muted); }
+/* кадр во всю ширину, низ растворяется в странице */
+.hero { width:100%; max-width:none; min-height:clamp(480px,46vw,640px); margin:0 0 6px; padding:64px max(28px,calc((100% - 1404px)/2)) 76px; border-radius:0; box-shadow:none;
+  background:linear-gradient(0deg,#0e0b0a 0%,rgba(14,11,10,.55) 20%,transparent 46%),linear-gradient(90deg,rgba(14,9,8,.93) 0%,rgba(14,9,8,.72) 36%,rgba(14,9,8,.1) 72%),url('/cinema-salon-hero.jpg') center 38%/cover no-repeat,#0e0b0a; }
+.hero::before { display:none; }
+.hero h1 { font-size:clamp(44px,6.2vw,88px); font-weight:700; }
+.hero p { max-width:520px; }
+.hero .cta { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; }
+.herolink { display:flex; width:min(390px,100%); border-radius:9px; border:1px solid rgba(255,231,211,.24); background:rgba(20,13,11,.62); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+.herolink:focus-within { border-color:#f0ad75; }
+.herolink input { flex:1; min-width:0; padding:0 4px 0 16px; border:0; outline:0; background:none; color:var(--text); font:500 14px/1 "Manrope",sans-serif; }
+.herolink input::placeholder { color:#b9a598; }
+.hero .cta .herolink button { display:grid; place-items:center; width:48px; min-height:52px; border:0; background:none; color:#f0ad75; font-size:19px; cursor:pointer; }
+.heronote { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:20px; color:#c9b5a7; font-size:13px; }
+.hero .heronote .linklike { margin:0; font-size:13px; }
+#onlineNow::before { content:""; display:inline-block; width:8px; height:8px; margin-right:7px; border-radius:50%; background:#4fce86; }
+/* подборка */
+.recent,.catalog { max-width:1460px; }
+.recent h3 { color:var(--text); font-size:17px; letter-spacing:-.02em; text-transform:none; }
+.rcard { background:var(--panel); border-color:var(--line); }
+.rcard:hover { background:var(--panel2); border-color:rgba(226,160,102,.45); box-shadow:none; }
+.rcard .rimg { background-color:var(--panel3); }
+header { padding-left:max(28px,calc((100% - 1404px)/2)); padding-right:max(28px,calc((100% - 1404px)/2)); }
+body:has(.room) header { padding-left:20px; padding-right:20px; }
+.cathead { margin:0; padding:26px 28px 0; font:700 clamp(24px,2.6vw,34px)/1.15 "Manrope",sans-serif; letter-spacing:-.045em; }
+#pickerModal .cathead { display:none; }
+.tabs { gap:26px; padding:16px 28px 0; }
+.tab,.tab:hover { padding:10px 0 11px; border-radius:0; background:none; border:0; border-bottom:2px solid transparent; color:var(--muted); font-size:15px; font-weight:600; }
+.tab:hover { color:var(--text); }
+.tab.on { color:var(--text); background:none; border-color:#f0a96e; }
+.field input,select { color:var(--text); background:var(--panel); border-color:var(--line); }
+.field input::placeholder { color:#a08d81; }
+.info { color:var(--muted); }
+.card .poster { border-radius:9px; background-color:var(--panel2); box-shadow:none; }
+.card:hover .poster { transform:none; box-shadow:0 0 0 2px #f0a96e; }
+.card .t { color:var(--text); }
+.card .y { color:var(--muted); }
+.chip { color:var(--muted); border-color:rgba(255,231,211,.18); }
+.chip:hover { color:var(--text); background:var(--panel2); }
+.more { color:var(--text); }
+/* первое видео крупно, как афиша */
+@media(min-width:1000px) {
+  .catalog:not(.picker) .grid.wide > .card:first-child { grid-column:span 2; grid-row:span 2; display:flex; flex-direction:column; }
+  .catalog:not(.picker) .grid.wide > .card:first-child .poster { flex:1; aspect-ratio:auto; min-height:320px; }
+  .catalog:not(.picker) .grid.wide > .card:first-child .t { font-size:21px; font-weight:700; letter-spacing:-.03em; }
+}
+/* окна */
+body:not(:has(.room)) .sheet { color:var(--text); background:#1b1311; border-color:rgba(255,231,211,.14); }
+body:not(:has(.room)) .sheet input,body:not(:has(.room)) .sheet select { color:var(--text); background:#2b1d19; border-color:rgba(255,231,211,.14); }
+.sheet { border-radius:16px; }
+.msg.mine .who { color:#ffd3b8!important; }
+#roomForm { flex-direction:column; align-items:stretch; gap:10px; }
+#roomForm > * { width:100%; margin-left:0; margin-right:0; }
+#roomForm .btn { justify-content:center; text-align:center; }
+/* комната: меньше рамок, больше кино */
+.room:not(.fs) .player { border-color:rgba(255,231,211,.08); border-radius:12px; }
+.room:not(.fs) .now .title { font-size:18px; letter-spacing:-.025em; }
+.room:not(.fs) .reactbar { background:none; border-color:transparent; }
+.room:not(.fs) .tools .btn.ghost:not(.on) { background:transparent; border-color:transparent; }
+.room:not(.fs) .tools .btn.ghost:not(.on):hover { background:#2b1d19; }
+.room .tools .btn.icon { display:inline-grid; place-items:center; }
+.room:not(.fs) .tools .btn.on { color:#ffd9b5; background:#33211b; border-color:transparent; }
+.room:not(.fs) .bubble { border-radius:5px 15px 15px 15px; }
+.room:not(.fs) .msg.mine .bubble { border-radius:15px 5px 15px 15px; }
+.room:not(.fs) .quick button { border-radius:999px; }
+.room:not(.fs) .chatform input,.room:not(.fs) .chatform .btn { border-radius:11px; }
+@media(max-width:560px) {
+  .hero { width:100%; min-height:min(560px,calc(100svh - 70px)); margin:0; padding:44px 16px 34px; border-radius:0; background-position:center,center,62% center; }
+  .hero h1 { font-size:clamp(42px,12.4vw,60px); }
+  .hero .cta .btn,.herolink { width:100%; }
+  header,body:has(.room) header { padding-left:13px; padding-right:13px; }
+  .cathead { padding:18px 13px 0; }
+  .tabs { gap:20px; padding:10px 13px 0; }
+  .tab { white-space:nowrap; font-size:14px; }
+}
 </style>
 </head>
 <body>
@@ -879,7 +1032,7 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
 <!-- Настройки комнаты -->
 <div class="modal" id="settingsModal">
   <div class="sheet narrow">
-    <div class="head"><b>⚙️ Настройки</b><span class="grow"></span>
+    <div class="head"><b>Настройки</b><span class="grow"></span>
       <button class="x" onclick="closeModal('settingsModal')" aria-label="Закрыть">✕</button></div>
     <div class="settings" id="settingsBody"></div>
   </div>
@@ -891,8 +1044,8 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
     <div class="big">🍿</div><h2>Как это работает</h2>
     <div class="howto">
       <div><b class="n">1</b><p><b>Создайте комнату</b> — можно сразу с фильмом: нажмите на фильм и «Смотреть вместе». Адрес комнаты можно придумать самому.</p></div>
-      <div><b class="n">2</b><p><b>Позовите друзей</b> — «🔗 Пригласить» скопирует ссылку. В ⚙️ есть кнопки Telegram, WhatsApp, ВКонтакте и QR-код.</p></div>
-      <div><b class="n">3</b><p><b>Смотрите вместе</b> — пауза, перемотка и смена фильма у всех одновременно. Чат, реакции, отсчёт 3-2-1 и «Все готовы?» — в меню «⋯» под видео.</p></div>
+      <div><b class="n">2</b><p><b>Позовите друзей</b> — «Пригласить» скопирует ссылку. В настройках есть кнопки Telegram, WhatsApp, ВКонтакте и QR-код.</p></div>
+      <div><b class="n">3</b><p><b>Смотрите вместе</b> — пауза, перемотка и смена фильма у всех одновременно. Чат и реакции — рядом с видео, «Все готовы?», перерыв и остальное — в меню «⋯».</p></div>
       <div><b class="n">4</b><p><b>Закрыли вкладку?</b> Сайт помнит комнату и место в фильме — на главной будет «Вернуться». Пробел — пауза у всех, ← → — 10 секунд.</p></div>
     </div>
     <button class="btn" style="width:100%;margin-top:18px" onclick="closeModal('howModal')">Понятно 👍</button>
@@ -923,7 +1076,7 @@ body:has(.room) .sheet input,body:has(.room) .sheet select { color:#f6eee7; back
       <form id="roomForm">
         <label class="slug"><span>/room/</span><input id="roomSlug" maxlength="40" autocomplete="off" placeholder="kino-u-vasi"></label>
         <div class="muted" style="font-size:13px;margin-top:8px" id="slugPrev"></div>
-        <div style="color:#fca5a5;font-weight:600;min-height:1.4em;margin-top:4px" id="slugErr"></div>
+        <div style="color:var(--accent);font-weight:600;min-height:1.4em;margin-top:4px" id="slugErr"></div>
         <button class="btn" style="width:100%;margin-top:6px">Создать комнату</button>
       </form>
     </div>
@@ -968,6 +1121,18 @@ const poster = m => m.thumb
 const store = {
   get: (k, d = "") => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+
+// линейные значки для кнопок
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  link: icon('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.600l-1 1"/><path d="M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1"/>'),
+  gear: icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
+  sync: icon('<path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"/>'),
+  chat: icon('<path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 19 16h-7l-4.500 4v-4H5a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 5 5z"/>'),
+  full: icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  more: icon('<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/>'),
+  find: icon('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>'),
 };
 
 // у каждого имени — свой цвет аватарки
@@ -1130,17 +1295,18 @@ function newRoom(movieId, t) {
 function Catalog(container, onPick) {
   const st = { src: "rutube", q: "", page: 1, token: null, total: 0 };
   container.innerHTML = `
+    <h2 class="cathead">Что посмотрим?</h2>
     <div class="tabs">
-      <span class="tab on" data-src="rutube" title="Официальные каналы: Мосфильм, студии, телеканалы">🎬 Rutube</span>
-      <span class="tab" data-src="youtube">▶ YouTube</span>
-      <span class="tab" data-src="link">🔗 По ссылке</span>
-      <span class="tab" data-src="mine">⭐ Мой список</span>
+      <span class="tab on" data-src="rutube" title="Официальные каналы Rutube">Rutube</span>
+      <span class="tab" data-src="youtube">YouTube</span>
+      <span class="tab" data-src="link">По ссылке</span>
+      <span class="tab" data-src="mine">Мой список</span>
     </div>
     <div class="controls search">
-      <label class="field"><span class="ico">🔍</span><input type="search" class="q"></label>
+      <label class="field"><span class="ico">${ICONS.find}</span><input type="search" class="q"></label>
     </div>
     <div class="controls linkrow" style="display:none">
-      <label class="field"><span class="ico">🔗</span>
+      <label class="field"><span class="ico">${ICONS.link}</span>
         <input class="link" placeholder="Вставьте ссылку: VK Видео, Rutube или YouTube"></label>
       <button class="btn linkbtn">Открыть</button>
     </div>
@@ -1157,7 +1323,7 @@ function Catalog(container, onPick) {
     $c(".search").style.display = link || src === "mine" ? "none" : "";
     $c(".linkrow").style.display = link ? "" : "none";
     $c(".q").placeholder = yt ? "Поиск фильма на YouTube: Брат, комедия 2024…"
-      : "Поиск на Rutube: Гайдай, Ирония судьбы, Рязанов…";
+      : "Поиск на Rutube: концерт, стендап, сериал…";
     if (link) {
       grid.innerHTML = ""; more.style.display = "none";
       info.innerHTML = "Найдите видео на <b>vkvideo.ru</b>, <b>rutube.ru</b> или <b>youtube.com</b>, скопируйте ссылку из адресной строки и вставьте сюда — вся комната будет смотреть синхронно." +
@@ -1177,7 +1343,7 @@ function Catalog(container, onPick) {
   async function openLink() {
     const url = $c(".link").value.trim();
     if (!url) return toast("Сначала вставьте ссылку");
-    const r = await fetch("/api/link?" + new URLSearchParams({ url })).then(r => r.json());
+    const r = await fetch("/api/link?" + new URLSearchParams({ url })).then(r => r.json()).catch(() => ({ error: "Нет связи — попробуйте ещё раз" }));
     if (r.error) return toast(r.error);
     onPick(r);
   }
@@ -1211,7 +1377,7 @@ function Catalog(container, onPick) {
         r = await fetch("/api/yt/search?" + new URLSearchParams({ q: st.q, page: st.token || "" })).then(r => r.json());
         if (r.error === "nokey") {
           grid.querySelectorAll(".skel").forEach(x => x.remove());
-          info.innerHTML = "Поиск по YouTube ещё не включён (нужен ключ YOUTUBE_API_KEY). Пока можно открыть фильм <b>по ссылке</b> — вкладка 🔗.";
+          info.innerHTML = "Поиск по YouTube ещё не включён (нужен ключ YOUTUBE_API_KEY). Пока можно открыть фильм <b>по ссылке</b> — вкладка «По ссылке».";
           return;
         }
       }
@@ -1220,7 +1386,7 @@ function Catalog(container, onPick) {
       if (r.error) throw new Error(r.error);
       st.total = r.total; st.token = r.next || null;
       info.textContent = src === "youtube" ? "Фильмы на YouTube, которые можно встроить (от 20 минут)"
-        : src === "rutube" ? "Rutube: только официальные каналы — Мосфильм, киностудии, телеканалы. Другое видео Rutube можно открыть по ссылке 🔗"
+        : src === "rutube" ? "Rutube: только официальные каналы. Другое видео Rutube можно открыть по ссылке"
         : src === "mine" ? "Ваш список «Хочу посмотреть» — хранится в этом браузере"
         : "";
       if (!r.items.length && reset) info.textContent = src === "mine"
@@ -1292,9 +1458,29 @@ function showDetail(m, actions) {
   }).catch(() => {});
 }
 
+/* ---------- Новогоднее настроение: само включается с 10 декабря по 14 января ---------- */
+const holidaySeason = (() => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 10) || (m === 0 && n <= 14); })();
+const holidayOn = () => holidaySeason && store.get("kv_holiday", "1") === "1";
+function renderHoliday() {
+  document.querySelectorAll(".garland, .snow").forEach(x => x.remove());
+  if (!holidayOn()) return;
+  const g = document.createElement("div"), colors = ["#ff6b57", "#ffc35c", "#69c17d", "#66a9f0"];
+  g.className = "garland"; g.setAttribute("aria-hidden", "true");
+  g.innerHTML = Array.from({ length: Math.min(34, Math.ceil(innerWidth / 44)) }, (_, i) => `<i style="--c:${colors[i % 4]};--d:${-(i % 4) * .6}s"></i>`).join("");
+  document.querySelector("header").appendChild(g);
+  const hero = document.querySelector(".hero");
+  if (!hero) return;
+  const sn = document.createElement("div");
+  sn.className = "snow"; sn.setAttribute("aria-hidden", "true");
+  sn.innerHTML = Array.from({ length: 38 }, () => { const z = 2 + Math.random() * 4;
+    return `<i style="left:${Math.random() * 100}%;width:${z}px;height:${z}px;opacity:${.25 + Math.random() * .55};--x:${Math.random() * 90 - 45}px;animation-duration:${9 + Math.random() * 10}s;animation-delay:${-Math.random() * 19}s"></i>`; }).join("");
+  hero.prepend(sn);
+}
+function setHoliday(on) { store.set("kv_holiday", on ? "1" : "0"); renderHoliday(); }
+
 /* ---------- Главная ---------- */
 function renderHome() {
-  $("#headerActions").innerHTML = `<button class="btn" onclick="newRoom()">＋ Комната</button>`;
+  $("#headerActions").innerHTML = `${holidaySeason ? `<button class="btn ghost icon" id="holBtn" title="Новогоднее настроение: включить или выключить" aria-label="Новогоднее настроение">🎄</button>` : ""}<button class="btn" onclick="newRoom()">＋ Комната</button>`;
   const rooms = recent.list().filter(r => !r.movieId || r.movieId.includes(":"));
   const wid = store.get("kv_watching"), w = rooms.find(r => r.id === wid && Date.now() - r.at < 6 * 3600e3);
   $("#app").innerHTML = `
@@ -1308,10 +1494,10 @@ function renderHome() {
       <p>Создайте комнату, позовите друзей и смотрите синхронно: пауза, перемотка, чат и реакции — у всех одновременно.</p>
       <div class="cta">
         <button class="btn" onclick="newRoom()">Создать комнату <span class="btn-arrow" aria-hidden="true">↗</span></button>
+        <form class="herolink" id="heroLink"><input inputmode="url" placeholder="или вставьте ссылку на видео" aria-label="Ссылка на видео VK, Rutube или YouTube">
+          <button aria-label="Открыть ссылку">→</button></form>
       </div>
-      <button class="linklike" onclick="openModal('howModal')">Как это работает?</button>
-      <div class="feats"><span>⚡ Синхронный просмотр</span><span>💬 Чат и реакции</span>
-        <span>📺 VK · Rutube · YouTube</span><span id="onlineNow" hidden></span></div>
+      <div class="heronote"><span>VK Видео, Rutube и YouTube</span><button class="linklike" onclick="openModal('howModal')">Как это работает?</button><span id="onlineNow" hidden></span></div>
     </section>
     ${rooms.length ? `<section class="recent"><h3>Вернуться в комнату</h3><div class="rrow">${rooms.map(r => {
       const img = r.movieId ? poster({ id: r.movieId, thumb: r.thumb }) : "";
@@ -1323,6 +1509,15 @@ function renderHome() {
     <section class="recent" id="topRow" hidden><h3>🔥 Смотрят в КиноВместе на этой неделе</h3><div class="rrow"></div></section>
     <section class="recent" id="mineRow" hidden><h3>⭐ Хочу посмотреть</h3><div class="rrow"></div></section>
     <div class="catalog" id="cat"></div>`;
+  renderHoliday();
+  // ссылка прямо с обложки: открываем её через вкладку «По ссылке», там же видны подсказки
+  $("#heroLink").onsubmit = e => {
+    e.preventDefault();
+    const url = $("#heroLink input").value.trim();
+    if (!url) return $("#heroLink input").focus();
+    $("#cat [data-src=link]").click(); $("#cat .link").value = url; $("#cat .linkbtn").click();
+  };
+  if (holidaySeason) $("#holBtn").onclick = () => { setHoliday(!holidayOn()); toast(holidayOn() ? "🎄 С наступающим!" : "Новогоднее настроение выключено"); };
   if (w) $("#resumeX").onclick = () => { store.set("kv_watching", ""); $("#resume").remove(); };
   document.querySelectorAll(".rcard .rx").forEach(b => b.onclick = e => {
     e.preventDefault(); e.stopPropagation();
@@ -1353,7 +1548,7 @@ function renderHome() {
   }
   fillRow($("#mineRow"), watchlist.list().filter(m => m.id.includes(":")), m => watchPos.get(m.id) ? "остановились на " + clock(watchPos.get(m.id)) : m.year || m.channel || "");
   fetch("/api/top").then(r => r.json()).then(r => {
-    if (r.online?.viewers) { $("#onlineNow").hidden = false; $("#onlineNow").textContent = `🟢 Сейчас смотрят: ${r.online.viewers}`; }
+    if (r.online?.viewers) { $("#onlineNow").hidden = false; $("#onlineNow").textContent = `Сейчас смотрят: ${r.online.viewers}`; }
     return r;
   }).then(r => fillRow($("#topRow"), (r.items || []).filter(m => m.id.includes(":")),
     m => `включали ${m.n} ${m.n % 10 === 1 && m.n % 100 !== 11 ? "раз" : m.n % 10 >= 2 && m.n % 10 <= 4 && (m.n % 100 < 10 || m.n % 100 >= 20) ? "раза" : "раз"}`)).catch(() => {});
@@ -1363,11 +1558,12 @@ function renderHome() {
 /* ---------- Комната ---------- */
 async function renderRoom(roomId) {
   document.title = "Комната · КиноВместе";
+  document.querySelector("meta[name=theme-color]").content = "#0e0b0a";
   $("#subtitle").textContent = "Комната " + roomId;
   let name = await askName("Вас пригласили посмотреть кино — представьтесь 👋");
   $("#headerActions").innerHTML = `
-    <button class="btn ghost" id="copyLink">🔗 <span>Пригласить</span></button>
-    <button class="btn ghost icon" id="gearBtn" title="Настройки" aria-label="Настройки"><span class="spin">⚙️</span></button>`;
+    <button class="btn ghost" id="copyLink">${ICONS.link}<span>Пригласить</span></button>
+    <button class="btn ghost icon" id="gearBtn" title="Настройки" aria-label="Настройки">${ICONS.gear}</button>`;
   const inviteUrl = location.origin + "/room/" + roomId;
   function copyInvite() {
     const done = () => { $("#copyLink span").textContent = "Скопировано ✓"; toast("Ссылка скопирована — отправьте её друзьям 💌");
@@ -1402,6 +1598,11 @@ async function renderRoom(roomId) {
             <div class="acts"><button class="btn" id="readyYes">✅ Я готов</button>
               <button class="btn ghost" id="readyGo">Начать сейчас</button>
               <button class="btn ghost" id="readyNo">Скрыть</button></div></div></div>
+          <div class="fx" id="fx" aria-hidden="true"></div>
+          <div class="breakov" id="rouOv"><div>
+            <div class="cup">🎲</div>
+            <div class="muted" id="rouLbl">Выбираем фильм…</div>
+            <div class="reel" id="reel"></div></div></div>
           <div class="fsnote" id="fsNote"></div>
           <button class="fswrite" id="fsWrite" title="Написать в чат (Enter)">✏️ Написать</button>
           <form class="fsinput" id="fsForm"><input id="fsIn" placeholder="Сообщение… Enter — отправить" maxlength="500" autocomplete="off">
@@ -1419,10 +1620,10 @@ async function renderRoom(roomId) {
             <div class="meta"><span id="nowYear"></span><span id="syncDot" class="sdot"></span><span id="lockPill"></span></div></div>
           <div class="reactbar" id="reactbar"></div>
           <div class="tools">
-            <button class="btn ghost small" id="syncBtn" title="Синхронизироваться с администратором">🔄 <span>Синхр.</span></button>
-            <button class="btn ghost icon on" id="chatBtn" title="Скрыть чат (C)" aria-label="Скрыть чат" aria-pressed="true">💬</button>
-            <button class="btn ghost icon" id="fsBtn" title="Полный экран с чатом (F)">⛶</button>
-            <button class="btn ghost icon" id="moreBtn" title="Ещё функции" aria-haspopup="true" aria-expanded="false">⋯</button>
+            <button class="btn ghost small" id="syncBtn" title="Синхронизироваться с администратором">${ICONS.sync}<span>Синхр.</span></button>
+            <button class="btn ghost icon on" id="chatBtn" title="Скрыть чат (C)" aria-label="Скрыть чат" aria-pressed="true">${ICONS.chat}</button>
+            <button class="btn ghost icon" id="fsBtn" title="Полный экран с чатом (F)" aria-label="Полный экран">${ICONS.full}</button>
+            <button class="btn ghost icon" id="moreBtn" title="Ещё функции" aria-haspopup="true" aria-expanded="false" aria-label="Ещё функции">${ICONS.more}</button>
             <div class="menu" id="moreMenu" role="menu">
               <button class="mitem" onclick="openPicker()"><span class="mi">🎬</span><span class="ml">Сменить фильм</span></button>
               <button class="mmore" id="mextraBtn" aria-expanded="false"><span class="ml">Ещё функции</span><span class="mchev">▾</span></button>
@@ -1445,7 +1646,7 @@ async function renderRoom(roomId) {
         <div class="panelHead">
           <div class="panelTabs" role="tablist" aria-label="Раздел панели">
             <button class="panelTab on" id="chatTab" role="tab" aria-selected="true" aria-controls="chatPane" data-pane="chat">Чат</button>
-            <button class="panelTab" id="peopleTab" role="tab" aria-selected="false" aria-controls="peoplePane" data-pane="people">Зрители <span class="count" id="ucount">0</span></button>
+            <button class="panelTab" id="peopleTab" role="tab" aria-selected="false" aria-controls="peoplePane" data-pane="people">Зрители <span class="count" id="ucount">0</span><span class="count" id="pnew" title="Предложенные фильмы" hidden></span></button>
           </div>
           <button class="panelClose" id="panelClose" type="button" title="Скрыть панель" aria-label="Скрыть чат">×</button>
         </div>
@@ -1465,11 +1666,13 @@ async function renderRoom(roomId) {
           <div class="people" id="users"></div>
           <div id="propsWrap" style="display:none">
             <h3>Предложения</h3><div class="props" id="props"></div>
+            <button class="btn ghost small" id="rouBtn" hidden>🎲 Пусть решит случай</button>
           </div>
         </section>
       </aside>
     </div>`;
 
+  renderHoliday();
   let adminKey = store.get("kv_admin_" + roomId), amAdmin = false;
   // запоминаем комнату: на главной появится «Вернуться», а после закрытия вкладки — предложение продолжить
   recent.save(roomId, { admin: Boolean(adminKey) });
@@ -1551,8 +1754,9 @@ async function renderRoom(roomId) {
     lastAuthor = m.name;
     if (typers.delete(m.name)) renderTyping();
     box.appendChild(el); box.scrollTop = box.scrollHeight;
+    if (fresh) easterEgg(m.text);
     if (mine || !fresh) return;
-    if (isFs() && roomEl.classList.contains("nochat")) fsNote(m);
+    if (roomEl.classList.contains("nochat")) { $("#chatBtn").classList.add("news"); if (isFs()) fsNote(m); }
     ping(mention ? "mention" : "msg");
     if (mention) notify(`${m.name} ${m.reply?.name === name ? "ответил(а) вам" : "упомянул(а) вас"}`, m.text);
     if (document.hidden) { unread++; document.title = `(${mention ? "@" : unread}) ${roomTitle()}`; }
@@ -1732,7 +1936,9 @@ async function renderRoom(roomId) {
     send(sane ? { type, position: t } : { type });
   };
 
-  let users = [];
+  let users = [], settingsSig = "";
+  // меняем разметку, только если она другая: иначе список мигает анимацией при каждом обновлении
+  const setHtml = (el, html) => { if (el.kvHtml !== html) { el.kvHtml = html; el.innerHTML = html; } };
   // нажали на человека в списке — подставляем «@Имя» в сообщение
   function mentionUser(who) {
     const quick = isFs() && roomEl.classList.contains("nochat");
@@ -1776,14 +1982,19 @@ async function renderRoom(roomId) {
     // 🐢 — у человека фильм заметно отстал, ⏳ — ещё грузится или не запущен
     const lagTag = u => !lags[u] ? "" : `<span class="lag" title="${lags[u] >= 5 ? "Отстаёт от комнаты" : "Видео ещё грузится"}">` +
       `${lags[u] >= 5 ? "🐢 −" + clock(lags[u]) : "⏳"}</span>`;
-    $("#users").innerHTML = users.map(u => `<span class="person" title="${esc(u)}">${avatar(u, u === admin)}${esc(u)}${u === name ? ' <span class="muted">(вы)</span>' : ""}${lagTag(u)}</span>`).join("");
+    setHtml($("#users"), users.map(u => `<span class="person" title="${esc(u)}">${avatar(u, u === admin)}${esc(u)}${u === name ? ' <span class="muted">(вы)</span>' : ""}${lagTag(u)}</span>`).join(""));
     renderProps();
     if (ready) renderReady();
     $("#ucount").textContent = users.length;
     $("#alone").hidden = users.length !== 1;
     const locked = lastState?.everyone === false;
     $("#lockPill").innerHTML = locked ? `<span class="pill">🔒 Управляет 👑 ${esc(admin || "админ")}</span>` : "";
-    if ($("#settingsModal").classList.contains("open")) renderSettings();
+    // настройки обновляем, только когда в них что-то поменялось и человек сейчас не печатает
+    const sig = JSON.stringify([admin, lastState?.everyone, lastState?.roomTitle, amAdmin]);
+    if (sig !== settingsSig && !document.activeElement?.matches("#settingsBody .sinput")) {
+      settingsSig = sig;
+      if ($("#settingsModal").classList.contains("open")) renderSettings();
+    }
   }
 
   // ---- 🗳 предложения фильмов и история комнаты ----
@@ -1793,7 +2004,9 @@ async function renderRoom(roomId) {
   function renderProps() {
     $("#propsWrap").style.display = proposals.length ? "" : "none";
     const sorted = [...proposals].sort((a, b) => b.votes.length - a.votes.length);
-    $("#props").innerHTML = sorted.map(p => {
+    $("#pnew").hidden = !proposals.length; $("#pnew").textContent = "🗳 " + proposals.length;
+    $("#rouBtn").hidden = proposals.length < 2 || !canControl();
+    setHtml($("#props"), sorted.map(p => {
       const img = poster({ id: p.id }), mine = p.votes.includes(name);
       return `<div class="prop" data-id="${esc(p.id)}">
         <span class="pimg" ${img ? `style="background-image:url('${esc(img)}')"` : ""}>${img ? "" : "🎬"}</span>
@@ -1801,7 +2014,7 @@ async function renderRoom(roomId) {
         <button data-act="vote" class="${mine ? "on" : ""}" title="${mine ? "Снять голос" : "Голосовать за"}">👍 ${p.votes.length}</button>
         ${canControl() ? `<button data-act="play" title="Включить для всех">▶</button>` : ""}
         ${amAdmin || p.by === name ? `<button data-act="del" title="Убрать">✕</button>` : ""}</div>`;
-    }).join("");
+    }).join(""));
   }
   $("#props").onclick = e => {
     const b = e.target.closest("button"), row = e.target.closest(".prop");
@@ -1841,7 +2054,7 @@ async function renderRoom(roomId) {
           <span class="switch"><input type="checkbox" id="soundSw" ${soundOn ? "checked" : ""}><span></span></span></label>
         <div class="srow"><span class="txt" style="flex:none">Громкость</span>
           <input type="range" class="range" id="volSl" min="5" max="100" step="5" value="${volume}" aria-label="Громкость звука чата"></div>
-        <label class="srow"><span class="txt">Уведомления<small>Когда вкладка свёрнута: вас упомянули, фильм запустили, начинается сеанс</small></span>
+        <label class="srow"><span class="txt">Уведомления<small>Когда вкладка свёрнута: вас упомянули, фильм запустили, спрашивают «Все готовы?»</small></span>
           <span class="switch"><input type="checkbox" id="notifySw" ${notifyOn ? "checked" : ""}><span></span></span></label>
         <label class="srow"><span class="txt">Заставки<small>Занавес с названием перед фильмом и экран паузы — кто её поставил и на какой минуте</small></span>
           <span class="switch"><input type="checkbox" id="introSw" ${introOn ? "checked" : ""}><span></span></span></label>
@@ -1849,6 +2062,8 @@ async function renderRoom(roomId) {
           <span class="switch"><input type="checkbox" id="rsoundSw" ${reactSoundOn ? "checked" : ""}><span></span></span></label>
         <label class="srow"><span class="txt">Свет в зале выключен<small>Всё вокруг плеера гаснет</small></span>
           <span class="switch"><input type="checkbox" id="lightsSw" ${$("#room").classList.contains("dark") ? "checked" : ""}><span></span></span></label>
+        ${holidaySeason ? `<label class="srow"><span class="txt">Новогоднее настроение 🎄<small>Гирлянда под шапкой и снег на главной</small></span>
+          <span class="switch"><input type="checkbox" id="holSw" ${holidayOn() ? "checked" : ""}><span></span></span></label>` : ""}
       </div>
       ${roomHistory.length ? `<div class="sgroup"><h4>Уже смотрели вместе</h4><div class="hist">${roomHistory.map(h =>
         `<div class="hrow"><span title="${esc(h.title)}">${esc(h.title)}</span>${stars(h.ratings) ? `<small>⭐ ${stars(h.ratings)}</small>` : ""}<small class="muted">${agoText(h.at)}</small>
@@ -1859,6 +2074,8 @@ async function renderRoom(roomId) {
         <div class="share">${shareLinks()}</div>
         <div class="qr"><div id="qrBox"></div><div class="muted" style="font-size:13px">Наведите камеру телефона на код — откроется эта комната</div></div>
       </div>
+      <div class="sgroup"><h4>Секретные слова</h4>
+        <div class="muted" style="font-size:13px">Напишите в чат <b>попкорн</b>, <b>снег</b>, <b>браво</b>, <b>люблю</b> или <b>бу!</b> — увидят все</div></div>
       <div class="sgroup"><h4>Горячие клавиши</h4>
         <div class="muted" style="font-size:13px;line-height:2"><span class="kbd">1</span>–<span class="kbd">8</span> реакции ·
           <span class="kbd">L</span> свет · <span class="kbd">F</span> полный экран · <span class="kbd">C</span> скрыть чат ·
@@ -1885,6 +2102,7 @@ async function renderRoom(roomId) {
       renderSettings();
     };
     $("#lightsSw").onchange = () => toggleLights();
+    if ($("#holSw")) $("#holSw").onchange = e => setHoliday(e.target.checked);
     $("#copy2").onclick = copyInvite;
     $("#settingsBody").querySelectorAll(".hrow button").forEach(b => b.onclick = () => {
       closeModal("settingsModal");
@@ -1938,7 +2156,9 @@ async function renderRoom(roomId) {
     $("#fsBtn").classList.toggle("on", on);
     if (on) {
       wake();
-      if (roomEl.requestFullscreen && !document.fullscreenElement) roomEl.requestFullscreen().catch(() => {});
+      // на весь экран — вся страница, а не только комната: иначе не видно окон (выбор фильма, настройки) и подсказок
+      const page = document.documentElement;
+      if (page.requestFullscreen && !document.fullscreenElement) page.requestFullscreen().catch(() => {});
     } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   $("#fsBtn").onclick = () => setFs(!isFs());
@@ -1946,6 +2166,7 @@ async function renderRoom(roomId) {
   function toggleChat() {
     const hidden = roomEl.classList.toggle("nochat");
     $("#chatBtn").classList.toggle("on", !hidden);
+    $("#chatBtn").classList.remove("news");
     $("#chatBtn").setAttribute("aria-pressed", String(!hidden));
     $("#chatBtn").setAttribute("aria-label", hidden ? "Показать чат" : "Скрыть чат");
     $("#chatBtn").title = hidden ? "Показать чат (C)" : "Скрыть чат (C)";
@@ -1972,7 +2193,10 @@ async function renderRoom(roomId) {
   let idleT;
   function wake() {
     roomEl.classList.remove("idle"); clearTimeout(idleT);
-    idleT = setTimeout(() => { if (isFs()) roomEl.classList.add("idle"); }, 3000);
+    idleT = setTimeout(() => {
+      if (roomEl.classList.contains("menuopen")) return wake();  // открыто меню или реакции — кнопки не прячем
+      if (isFs()) roomEl.classList.add("idle");
+    }, 3000);
   }
   roomEl.addEventListener("mousemove", wake);
   roomEl.addEventListener("touchstart", wake, { passive: true });
@@ -2170,12 +2394,13 @@ async function renderRoom(roomId) {
 
   // 🔊 звуки реакций (по желанию): короткие синтезированные звуки, без файлов
   let reactSoundOn = store.get("kv_rsound") === "1", lastReactSound = 0;
-  function reactSound(emoji) {
-    if (!reactSoundOn || volume <= 0 || Date.now() - lastReactSound < 150) return;
+  function reactSound(emoji, hall = false) {
+    // звук «в зал» жмут специально, поэтому он слышен всем, у кого включён звук чата
+    if (!(hall ? soundOn : reactSoundOn) || volume <= 0 || Date.now() - lastReactSound < 150) return;
     const a = audio();
     if (!a || a.state !== "running") return;
     lastReactSound = Date.now();
-    const g0 = .2 * (volume / 100) ** 1.6, t0 = a.currentTime;
+    const g0 = (hall ? .34 : .2) * (volume / 100) ** 1.6, t0 = a.currentTime;
     const env = (g, d, len, peak) => {
       g.gain.setValueAtTime(.0001, t0 + d);
       g.gain.exponentialRampToValueAtTime(peak, t0 + d + .012);
@@ -2203,6 +2428,14 @@ async function renderRoom(roomId) {
       "👍": () => { tone(880, 0, .12); tone(1320, .09, .14); },
       "🍿": () => { noise(0, .03, 3000, 2, "highpass"); noise(.11, .03, 3500, 2, "highpass"); noise(.19, .03, 2600, 2, "highpass"); },
     };
+    Object.assign(sounds, {
+      "🥁": () => { tone(190, 0, .16, "sine", 90, 1.5); tone(150, .17, .18, "sine", 70, 1.5); noise(.42, .75, 7000, 1.1, "highpass"); },
+      "🦗": () => [0, .5, 1, 1.5].forEach(d => [0, .06, .12].forEach(k => tone(4300, d + k, .045, "triangle", 4300, .5))),
+      "🎺": () => [[523, 0, .13], [523, .15, .13], [523, .3, .13], [698, .45, .3], [622, .77, .15], [698, .94, .6]].forEach(([f, d, l]) => { tone(f, d, l, "sawtooth", f, .4); tone(f * 1.5, d, l, "triangle", f * 1.5, .3); }),
+      "👻": () => { tone(260, 0, 1, "sine", 760, .9); tone(268, .05, 1, "triangle", 740, .4); },
+      "🍅": () => { noise(0, .16, 500, 2.4, "lowpass"); tone(170, 0, .14, "sine", 60); },
+      "🥚": () => { noise(0, .04, 3200, 1.6, "highpass"); noise(.04, .14, 700, 1.8, "lowpass"); },
+    });
     try { sounds[emoji]?.(); } catch {}
   }
 
@@ -2594,6 +2827,126 @@ async function renderRoom(roomId) {
     setTimeout(() => el.remove(), 3100);
   }
 
+  // ---- приколы: броски в экран, звуки в зал, комбо, секретные слова ----
+  const THROWS = ["🍅", "🥚", "🌹", "💸"];
+  const HALL = [["🥁", "Ба-дум-тсс"], ["🎺", "Фанфары"], ["🦗", "Сверчки"], ["👻", "Бу!"]];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;  // человек просил меньше движения
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function fxAdd(cls, html, css = {}) {
+    const box = $("#fx"), el = document.createElement("div");
+    if (box.childElementCount > 160) return null;  // не даём завалить слабый телефон
+    el.className = cls; el.innerHTML = html; Object.assign(el.style, css);
+    box.appendChild(el);
+    return el;
+  }
+  function splatSvg(c1, c2) {
+    // клякса со случайным краем, брызгами и потёками
+    const n = 18, pts = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, r = i % 2 ? rnd(34, 48) : rnd(52, 80);
+      return [100 + Math.cos(a) * r, 90 + Math.sin(a) * r]; });
+    const mid = (a, b) => `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
+    const d = `M${mid(pts[n - 1], pts[0])}` + pts.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, pts[(i + 1) % n])}`).join("") + "Z";
+    const drips = [70, 98, 124].map(x => `<rect x="${x}" y="100" width="${rnd(7, 12).toFixed(1)}" height="${rnd(50, 105).toFixed(1)}" rx="6"/>`).join("");
+    const dots = Array.from({ length: 8 }, () => { const a = rnd(0, 6.28), r = rnd(80, 96); return `<circle cx="${(100 + Math.cos(a) * r).toFixed(1)}" cy="${(95 + Math.sin(a) * r).toFixed(1)}" r="${rnd(2, 6).toFixed(1)}"/>`; }).join("");
+    return `<svg viewBox="0 0 200 215" width="100%"><g fill="${c1}">${drips}${dots}<path d="${d}"/></g><circle cx="98" cy="88" r="27" fill="${c2}"/><ellipse cx="88" cy="76" rx="9" ry="5" fill="#fff" opacity=".45"/></svg>`;
+  }
+  function rain(list, n = 40) {
+    if (calm) return;
+    for (let i = 0; i < n; i++) {
+      const el = fxAdd("drop", list[i % list.length], { left: rnd(0, 97) + "%", fontSize: rnd(18, 40) + "px" });
+      el?.animate([{ transform: "none" }, { transform: `translate(${rnd(-50, 50)}px, ${$("#fx").clientHeight + 130}px) rotate(${rnd(-360, 360)}deg)` }],
+        { duration: rnd(2400, 4600), delay: rnd(0, 1700), easing: "cubic-bezier(.35,.1,.8,.9)", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+    }
+  }
+  function boo() {
+    if (calm) return floatReaction("👻", "");
+    const el = fxAdd("ghost", "👻");
+    el?.animate([{ transform: "translate(-50%,-50%) scale(.05)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.15)", opacity: .95, offset: .25 },
+      { transform: "translate(-52%,-50%) scale(1) rotate(-4deg)", opacity: .95, offset: .6 }, { transform: "translate(-50%,-120%) scale(.7)", opacity: 0 }],
+      { duration: 1700, easing: "ease-out" }).finished.then(() => el.remove(), () => el.remove());
+  }
+  function throwAt(emoji, who) {
+    if (calm) return floatReaction(emoji, who);
+    if (emoji === "💸") { rain(["💸", "💵"], 26); return floatReaction(emoji, who); }
+    const x = rnd(18, 82), y = rnd(20, 62), at = { left: x + "%", top: y + "%" }, H = $("#fx").clientHeight;
+    const el = fxAdd("thrown", emoji, at);
+    if (!el) return;
+    // летит от зрителя к экрану: снизу, крупно, и уменьшается к точке удара
+    el.animate([{ transform: `translate(${rnd(-180, 180)}px, ${H}px) scale(3.2) rotate(${rnd(-500, 500)}deg)` }, { transform: "none" }],
+      { duration: 520, easing: "cubic-bezier(.2,.65,.5,1)" }).finished.then(() => {
+      const by = fxAdd("by", esc(who), { left: x + "%", top: `calc(${y}% + 64px)` });
+      reactSound(emoji);
+      let hit = el;
+      if (emoji !== "🌹") {
+        el.remove();
+        hit = fxAdd("splat", emoji === "🍅" ? splatSvg("#c92a1c", "#e8533a") : splatSvg("#fdf6e6", "#f7b52c"), at);
+        hit?.animate([{ transform: "scale(.3)" }, { transform: "scale(1.1)", offset: .5 }, { transform: "none" }], { duration: 170 });
+      }
+      for (const n of [hit, by]) n?.animate([{ translate: "0 0", opacity: 1 }, { translate: "0 14px", opacity: 1, offset: .65 }, { translate: "0 70px", opacity: 0 }],
+        { duration: 3400, easing: "ease-in", fill: "forwards" }).finished.then(() => n.remove(), () => n.remove());
+    }, () => el.remove());
+  }
+  // 🔥 комбо: несколько человек жмут одно и то же почти одновременно
+  let burst = { e: "", at: 0, n: 0, who: new Set() };
+  function countCombo(emoji, who) {
+    const now = Date.now();
+    if (burst.e !== emoji || now - burst.at > 2500) burst = { e: emoji, at: now, n: 0, who: new Set() };
+    burst.at = now; burst.n++; burst.who.add(who);
+    if (burst.who.size < 2 || burst.n < 4) return;
+    $("#fx .combo")?.remove();
+    const el = fxAdd("combo", `${esc(emoji)} комбо ×${burst.n}`);
+    el?.animate([{ scale: ".6" }, { scale: "1.15" }, { scale: "1" }], { duration: 260 });
+    setTimeout(() => el?.remove(), 1700);
+    if (burst.n % 8 === 0) rain([emoji, "✨"], 34);
+  }
+  function showReact(m) {
+    if (THROWS.includes(m.emoji)) return throwAt(m.emoji, m.name);
+    const hall = HALL.some(([e]) => e === m.emoji);
+    if (m.emoji === "👻") boo(); else floatReaction(m.emoji, m.name);
+    reactSound(m.emoji, hall);
+    if (!hall) countCombo(m.emoji, m.name);
+  }
+  // секретные слова в чате
+  const word = re => new RegExp(`(^|[^\\p{L}])(${re})($|[^\\p{L}])`, "iu");
+  const EGGS = [
+    [word("попкорн\\p{L}*"), () => rain(["🍿"], 46)],
+    [word("снег\\p{L}*|с новым годом|с наступающим|[её]лочка"), () => rain(["❄️", "❄️", "🎄", "⭐"], 50)],
+    [word("браво|шедевр\\p{L}*|аплодисменты"), () => { rain(["🎉", "👏", "✨", "🌟"], 40); reactSound("👏"); }],
+    [word("люблю|обнимаю"), () => rain(["❤️", "💖", "💘"], 34)],
+    [/^\s*бу+\s*!*\s*$/iu, () => { boo(); reactSound("👻", true); }],
+  ];
+  let eggAt = 0;
+  function easterEgg(text) {
+    if (Date.now() - eggAt < 4000) return;
+    const egg = EGGS.find(([re]) => re.test(text));
+    if (egg) { eggAt = Date.now(); egg[1](); }
+  }
+  // 🎲 рулетка: сервер выбирает фильм из предложенных, у всех крутится один и тот же барабан
+  let rouT;
+  function showRoulette(m) {
+    const items = m.items || [], win = items.find(x => x.id === m.win);
+    if (!win) return;
+    const strip = Array.from({ length: 24 }, (_, i) => items[i % items.length]).concat(win);
+    const reel = $("#reel");
+    reel.classList.remove("won");
+    $("#rouLbl").textContent = `${m.name} крутит барабан…`;
+    reel.innerHTML = `<section>${strip.map(x => `<div><span>${esc(x.title)}</span></div>`).join("")}</section>`;
+    $("#rouOv").classList.add("show");
+    reel.firstChild.animate([{ transform: "none" }, { transform: `translateY(-${(strip.length - 1) * 64}px)` }],
+      { duration: calm ? 1 : 3800, easing: "cubic-bezier(.12,.7,.15,1)", fill: "forwards" });
+    clearTimeout(rouT);
+    rouT = setTimeout(() => {
+      reel.classList.add("won");
+      $("#rouLbl").textContent = "Судьба решила — смотрим:";
+      reactSound("🎺", true); rain(["🎉", "✨"], 26);
+      rouT = setTimeout(() => $("#rouOv").classList.remove("show"), 2200);
+    }, 3900);
+  }
+  $("#rouBtn").onclick = async () => {
+    $("#rouBtn").disabled = true;
+    const r = await send({ type: "roulette" }).then(r => r.json()).catch(() => ({}));
+    setTimeout(() => { $("#rouBtn").disabled = false; if (r.win) loadMovie(r.win); }, r.win ? 6000 : 500);
+  };
+
   // Подключение к комнате: WebSocket (Cloudflare), если не вышло — Server-Sent Events (server.py).
   // При обрыве переподключаемся с актуальным именем.
   let es, ws, wasLost = false, useSse = !("WebSocket" in window), lastMsgAt = 0;
@@ -2650,7 +3003,7 @@ async function renderRoom(roomId) {
       proposals = m.proposals || []; roomHistory = m.history || [];
       pinned = m.pinned || null; renderPinned();
       renderProps();
-      if ($("#settingsModal").classList.contains("open")) renderSettings();
+      if ($("#settingsModal").classList.contains("open") && !document.activeElement?.matches("#settingsBody .sinput")) renderSettings();
     }
     else if (m.type === "announce") {
       // объявление от администратора сайта
@@ -2690,7 +3043,8 @@ async function renderRoom(roomId) {
     else if (m.type === "you") { amAdmin = m.admin; roomEl.classList.toggle("isadmin", amAdmin); renderUsers(); $("#gearBtn").title = amAdmin ? "Настройки (вы администратор 👑)" : "Настройки"; }
     else if (m.type === "chat") addChat(m);
     else if (m.type === "system") addSys(m.text);
-    else if (m.type === "react") { floatReaction(m.emoji, m.name); reactSound(m.emoji); }
+    else if (m.type === "react") showReact(m);
+    else if (m.type === "roulette") showRoulette(m);
     else if (m.type === "countdown") { ready = null; renderReady(); countdownAt = Date.now(); showCountdown(); }
     else if (m.type === "syncreq" && amAdmin && player) {
       // администратор отвечает своим точным временем
@@ -2744,23 +3098,34 @@ async function renderRoom(roomId) {
   }
 
   const EMOJI = ["😂","😱","❤️","👍","🔥","😢","🍿","👏"];
-  // на виду четыре частых реакции, остальные — по «＋» (клавиши 1–8 работают для всех)
-  const MAIN_REACT = [0, 2, 4, 6];
-  $("#reactbar").innerHTML = EMOJI.map((e, i) => `<button data-i="${i}" class="${MAIN_REACT.includes(i) ? "" : "rmore"}" title="Реакция (клавиша ${i + 1})">${e}</button>`).join("")
-    + `<button class="rtoggle" title="Ещё реакции" aria-label="Ещё реакции">＋</button>`;
+  // на виду четыре частых реакции, остальное — по «＋» (клавиши 1–8 работают для всех восьми)
+  const MAIN_REACT = ["😂", "❤️", "🔥", "🍿"];
+  const rbtn = (e, label) => `<button data-e="${e}" title="${EMOJI.includes(e) ? `Реакция (клавиша ${EMOJI.indexOf(e) + 1})` : label}">${e}${label ? `<small>${label}</small>` : ""}</button>`;
+  $("#reactbar").innerHTML = MAIN_REACT.map(e => rbtn(e)).join("") +
+    `<button class="rtoggle" title="Реакции и приколы" aria-label="Реакции и приколы" aria-expanded="false">＋</button>
+    <div class="tray" id="tray" hidden>
+      <h5>Ещё реакции</h5><div class="trow">${EMOJI.filter(e => !MAIN_REACT.includes(e)).map(e => rbtn(e)).join("")}</div>
+      <h5>Бросить в экран</h5><div class="trow">${[["🍅", "Помидор"], ["🥚", "Яйцо"], ["🌹", "Роза"], ["💸", "Деньги"]].map(([e, l]) => rbtn(e, l)).join("")}</div>
+      <h5>Звук на весь зал</h5><div class="trow">${HALL.map(([e, l]) => rbtn(e, l)).join("")}</div></div>`;
+  const setTray = on => { $("#tray").hidden = !on; $("#reactbar .rtoggle").setAttribute("aria-expanded", on); roomEl.classList.toggle("menuopen", on || menu.classList.contains("open")); };
   $("#reactbar").onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.classList.contains("rtoggle")) return $("#reactbar").classList.toggle("open");
-    send({ type: "react", emoji: EMOJI[+b.dataset.i] });
+    if (b.classList.contains("rtoggle")) return setTray($("#tray").hidden);
+    send({ type: "react", emoji: b.dataset.e });
   };
+  document.addEventListener("click", e => { if (!$("#tray").hidden && !e.target.closest("#reactbar")) setTray(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#tray").hidden) { e.stopPropagation(); setTray(false); } }, true);
   $("#quick").innerHTML = `<button data-moment="1" title="Отправить в чат текущую минуту — по ней можно будет перемотать">📍 Момент</button>` +
     ["Ставлю на паузу ⏸", "Погнали! 🍿", "Ахахах 😂", "Жутко 😱", "Шедевр 🔥"]
     .map(t => `<button>${t}</button>`).join("");
   $("#quick").onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (!b.dataset.moment) return send({ type: "chat", text: b.textContent });
+    if (!b.dataset.moment) {
+      if (b.textContent.startsWith("Ставлю на паузу") && lastState?.movie && lastState.playing && canControl()) togglePlay();
+      return send({ type: "chat", text: b.textContent });
+    }
     const t = saneTime() ?? (lastState?.movie ? expected() : null);
     if (t == null) return toast("Сначала выберите фильм 🎬");
     send({ type: "chat", text: `📍 Момент ${clock(t)}` });
@@ -2807,7 +3172,7 @@ async function renderRoom(roomId) {
   async function loadMovie(id, t) {
     if (!canControl()) return toast("Сейчас фильм может сменить только администратор 👑");
     toast("🎞 Загружаем фильм…");
-    const info = await fetch("/api/movie/" + encodeURIComponent(id)).then(r => r.json());
+    const info = await fetch("/api/movie/" + encodeURIComponent(id)).then(r => r.json()).catch(() => ({ error: "Нет связи — попробуйте ещё раз" }));
     if (info.error) return toast(info.error);
     if (t) skipResume = true;  // место уже выбрано — не спрашиваем «продолжить?»
     const r = await send({ type: "load", id, title: vkTitles.get(id) || pendingTitle || "" }).then(r => r.json());

@@ -480,7 +480,9 @@ def finish_leave(room, cid):
             room.pause_at(room.empty_since)
 
 
-REACTIONS = {"😂", "😱", "❤️", "👍", "🔥", "😢", "🍿", "👏"}
+REACTIONS = {"😂", "😱", "❤️", "👍", "🔥", "😢", "🍿", "👏",
+             "🍅", "🥚", "🌹", "💸",   # броски в экран
+             "🥁", "🎺", "🦗", "👻"}   # звуки на весь зал
 
 
 def position_from(body, room):
@@ -499,12 +501,12 @@ class TooFast(Forbidden):
     pass
 
 
-CONTROL_ACTIONS = {"load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck"}
+CONTROL_ACTIONS = {"load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck", "roulette"}
 MSG_REACTS = {"👍", "❤️", "😂", "😮", "😢", "🔥"}
 # защита от флуда: запас действий и скорость его восстановления на одного зрителя
 LIMIT_ALL = (40, 4)   # (запас, в секунду)
 LIMIT_CHAT = (8, 1)   # то, что видят все: чат, реакции, предложения
-CHATTY_ACTIONS = {"chat", "react", "msgreact", "propose", "vote", "rename", "pin", "title"}
+CHATTY_ACTIONS = {"chat", "react", "msgreact", "propose", "vote", "rename", "pin", "title", "roulette"}
 
 
 def allow_action(room, cid, t):
@@ -653,6 +655,14 @@ def room_action(room, body):
                 return
             room.broadcast(room.extras())
             return
+        elif t == "roulette":
+            # 🎲 случайный фильм из предложенных: выбирает сервер, чтобы у всех выпало одно и то же
+            if len(room.proposals) < 2:
+                raise Forbidden("Для рулетки нужно хотя бы два предложенных фильма")
+            win = secrets.choice(room.proposals)["id"]
+            room.broadcast({"type": "roulette", "name": name, "win": win,
+                            "items": [{"id": p["id"], "title": p["title"]} for p in room.proposals]})
+            return {"ok": True, "win": win}
         elif t == "pin":
             # 📌 закрепить сообщение над чатом (или открепить, если id пустой)
             if not admin:

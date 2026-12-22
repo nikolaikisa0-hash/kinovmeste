@@ -25,7 +25,9 @@ const ICONS = { "/icon-192.png": ICON_192, "/icon-512.png": ICON_512, "/apple-to
 
 const UA = { "User-Agent": "KinoVmeste/1.0 (watch-party)" };
 
-const REACTIONS = new Set(["😂", "😱", "❤️", "👍", "🔥", "😢", "🍿", "👏"]);
+const REACTIONS = new Set(["😂", "😱", "❤️", "👍", "🔥", "😢", "🍿", "👏",
+  "🍅", "🥚", "🌹", "💸",    // броски в экран
+  "🥁", "🎺", "🦗", "👻"]);  // звуки на весь зал
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
 // Кэш в памяти изолята (Cache API не работает на *.workers.dev)
@@ -219,7 +221,7 @@ const enc = new TextEncoder();
 class Forbidden extends Error {}
 class TooFast extends Forbidden {}
 
-const CONTROL_ACTIONS = new Set(["load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck"]);
+const CONTROL_ACTIONS = new Set(["load", "play", "pause", "seek", "countdown", "sync", "break", "readycheck", "roulette"]);
 const MOVIE_ID = /^[\w.:-]{1,160}$/;
 const MSG_REACTS = new Set(["👍", "❤️", "😂", "😮", "😢", "🔥"]);
 const AVATAR = /^\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\u200d\ufe0f\p{Extended_Pictographic}]{0,6}$/u;
@@ -229,7 +231,7 @@ const WS_OPEN = 1;
 // защита от флуда: запас действий и скорость его восстановления на одного зрителя
 const LIMIT_ALL = { burst: 40, perSec: 4 };
 const LIMIT_CHAT = { burst: 8, perSec: 1 };  // то, что видят все: чат, реакции, предложения
-const CHATTY_ACTIONS = new Set(["chat", "react", "msgreact", "propose", "vote", "rename", "pin", "title"]);
+const CHATTY_ACTIONS = new Set(["chat", "react", "msgreact", "propose", "vote", "rename", "pin", "title", "roulette"]);
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -743,6 +745,12 @@ export class Room extends DurableObject {
       this.broadcast(this.extras());
       this.save();
       return;
+    } else if (t === "roulette") {
+      // 🎲 случайный фильм из предложенных: выбирает сервер, чтобы у всех выпало одно и то же
+      if (this.proposals.length < 2) throw new Forbidden("Для рулетки нужно хотя бы два предложенных фильма");
+      const win = this.proposals[crypto.getRandomValues(new Uint32Array(1))[0] % this.proposals.length].id;
+      this.broadcast({ type: "roulette", name, win, items: this.proposals.map(p => ({ id: p.id, title: p.title })) });
+      return { ok: true, win };
     } else if (t === "pin") {
       // 📌 закрепить сообщение над чатом (или открепить, если id пустой)
       if (!admin) throw new Forbidden("Закреплять сообщения может только администратор");
